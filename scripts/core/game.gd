@@ -2,16 +2,18 @@ extends Node
 ## Game autoload: persistent player state, data tables, save/load, input map.
 ## Scene-local logic does not live here; this is profile + rules data only.
 
-const VERSION := "0.1.0-m1"
+const VERSION := "0.2.0-m2"
 const SAVE_PATH := "user://save.json"
 const DATA_DIR := "res://data/"
 
 const MAX_LEVEL := 30
 const START_HP := 100.0
 const START_SCRAP := 25
+const BACKPACK_MAX := 12
 
 var state: Dictionary = {}
 var tables: Dictionary = {}   # name -> parsed JSON (rarities, weapons, ...)
+var shop_stock: Array = []    # vendor offers for the current intermission
 
 
 func _ready() -> void:
@@ -117,8 +119,8 @@ func new_state() -> Dictionary:
 		"class": "",
 		"skill_points": 0,
 		"skills": {},
-		"weapons": [],        # [{...item}] equipped, max 2
-		"backpack": [],       # [{...item}], max 12
+		"weapons": [WeaponGen.starter()],   # equipped slots, max 2
+		"backpack": [],       # [{...item}], max BACKPACK_MAX
 		"equipped_slot": 0,
 		"stats": {"kills": 0, "runs": 0, "extractions": 0},
 	}
@@ -171,4 +173,171 @@ func load_game() -> void:
 		return
 	state = new_state()
 	state.merge(parsed, true)
+	if (state.get("weapons", []) as Array).is_empty():
+		state["weapons"] = [WeaponGen.starter()]
 	Events.scrap_changed.emit(state.scrap)
+
+
+# --- items -----------------------------------------------------------------
+
+func rarity_color(rarity: String) -> Color:
+	var tab: Variant = table("rarities")
+	if tab == null:
+		return Color("e8e8e8")
+	var tier: Dictionary = tab.get("tiers", {}).get(rarity, {})
+	return Color(str(tier.get("color", "#e8e8e8")))
+
+
+func element_color(element: String) -> Color:
+	var tab: Variant = table("weapons")
+	if tab == null:
+		return Color("ffe9b8")
+	var el: Dictionary = tab.get("elements", {}).get(element, {})
+	return Color(str(el.get("color", "#ffe9b8")))
+
+
+func element_name(element: String) -> String:
+	var tab: Variant = table("weapons")
+	if tab == null:
+		return element
+	var el: Dictionary = tab.get("elements", {}).get(element, {})
+	return str(el.get("name", element))
+
+
+func current_weapon() -> Dictionary:
+	var arr: Array = state.get("weapons", [])
+	if arr.is_empty():
+		return {}
+	var slot := clampi(int(state.get("equipped_slot", 0)), 0, arr.size() - 1)
+	return arr[slot]
+
+
+## Returns "equipped" | "pack" | "sold" (pack full -> auto sold for scrap).
+func add_item(item: Dictionary) -> String:
+	var weapons: Array = state["weapons"]
+	if weapons.size() < 2:
+		weapons.append(item)
+		state["equipped_slot"] = weapons.size() - 1
+		return "equipped"
+	var pack: Array = state["backpack"]
+	if pack.size() < BACKPACK_MAX:
+		pack.append(item)
+		return "pack"
+	add_scrap(sell_price(item))
+	return "sold"
+
+
+func equip_from_backpack(index: int) -> bool:
+	var pack: Array = state["backpack"]
+	var weapons: Array = state["weapons"]
+	if index < 0 or index >= pack.size():
+		return false
+	var item: Dictionary = pack[index]
+	pack.remove_at(index)
+	if weapons.is_empty():
+		weapons.append(item)
+		state["equipped_slot"] = 0
+	else:
+		var slot := clampi(int(state["equipped_slot"]), 0, weapons.size() - 1)
+		var old: Dictionary = weapons[slot]
+		weapons[slot] = item
+		pack.append(old)
+	Events.item_equipped.emit(item, int(state["equipped_slot"]))
+	return true
+
+
+func equip_slot(slot: int) -> void:
+	var arr: Array = state["weapons"]
+	if slot >= 0 and slot < arr.size():
+		state["equipped_slot"] = slot
+		Events.weapon_swapped.emit(slot)
+
+
+func swap_weapon() -> int:
+	var arr: Array = state["weapons"]
+	if arr.size() < 2:
+		return int(state.get("equipped_slot", 0))
+	equip_slot((int(state.get("equipped_slot", 0)) + 1) % arr.size())
+	return int(state["equipped_slot"])
+
+
+func sell_price(item: Dictionary) -> int:
+	return maxi(1, int(round(float(item.get("value", 10)) * 0.5)))
+
+
+func buy_price(item: Dictionary) -> int:
+	return maxi(1, int(round(float(item.get("value", 10)))))
+
+
+func sell_backpack(index: int) -> int:
+	var pack: Array = state["backpack"]
+	if index < 0 or index >= pack.size():
+		return 0
+	var item: Dictionary = pack[index]
+	var gain := sell_price(item)
+	pack.remove_at(index)
+	add_scrap(gain)
+	return gain
+
+
+# --- vendor ----------------------------------------------------------------
+
+func restock_shop(level: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	shop_stock = []
+	for _i in 4:
+		shop_stock.append(WeaponGen.generate(rng, level + 1, 1.25))
+
+
+func buy_from_shop(index: int) -> bool:
+	if index < 0 or index >= shop_stock.size():
+		return false
+	var item: Dictionary = shop_stock[index]
+	var price := buy_price(item)
+	if int(state["scrap"]) < price:
+		return false
+	add_scrap(-price)
+	shop_stock.remove_at(index)
+	add_item(item)
+	return true
+
+
+# --- skills ----------------------------------------------------------------
+
+func has_skill(id: String) -> bool:
+	return bool(state.get("skills", {}).get(id, false))
+
+
+func skill_tracks() -> Array:
+	var tab: Variant = table("skills")
+	if tab == null:
+		return []
+	return tab.get("tracks", [])
+
+
+func skill_node(id: String) -> Dictionary:
+	for track in skill_tracks():
+		for node in track.get("nodes", []):
+			if str(node.get("id", "")) == id:
+				return node
+	return {}
+
+
+func can_buy_skill(id: String) -> bool:
+	if has_skill(id) or int(state.get("skill_points", 0)) <= 0:
+		return false
+	var node := skill_node(id)
+	if node.is_empty():
+		return false
+	var req := str(node.get("req", ""))
+	return req == "" or has_skill(req)
+
+
+func buy_skill(id: String) -> bool:
+	if not can_buy_skill(id):
+		return false
+	state["skills"][id] = true
+	state["skill_points"] = int(state["skill_points"]) - 1
+	Events.skill_bought.emit(id)
+	return true

@@ -60,8 +60,29 @@ feel-testing; the emulator is for touch input, layout and Android integration.
     Desktop  WASD move, mouse aim, LMB fire, R reload, Space dash, E interact, Esc pause
     Dev      add `--touch` user arg to force the touch UI with the mouse on desktop
 
-## Status: M1 vertical slice
+## Status: M2-M4 core loop
 
-Title -> arena wave loop (waves of raiders, AREA CLEAR -> next wave), dash/reload,
-HP + respawn, damage numbers, hit flash, screen shake, HUD, pause. Loot/weapons
-are M2. Screenshots from the emulator in `build/shots/`.
+Title -> zone brief -> arena waves -> AREA CLEAR -> intermission (NEXT AREA /
+VENDOR / PACK / SKILLS) -> boss arena -> ZONE CLEARED -> next zone -> title.
+3 zones x 3 arenas, procedural weapons (5 types, 5 makers, 6 rarities, mods,
+elements), drops + magnet pickups, 2 equipped + 12 pack with equip/sell,
+vendor restock each intermission, XP + levels + 12-node skill tree, WARDEN
+boss with its own HP bar, JSON save on zone clear / quit.
+
+Touch: left stick move, right stick aim+fire, SWAP / DASH / RLD buttons,
+PAUSE (top right) for PACK / SKILLS / VENDOR / quit.
+Desktop: WASD + mouse, R reload, Space dash, Q swap, Esc pause.
+Dev: add `--touch` user arg to drive the touch UI with a mouse.
+
+Not yet: multiple enemy types (raider + warden only), classes/action skills,
+hub with contract board, music, element mechanics (colour only).
+
+## Scripts
+
+    scripts/core/     events (signal bus), game (profile/inventory/skills/shop), audio, main (flow)
+    scripts/actors/   player, enemy (raider + warden)
+    scripts/combat/   bullet (raycast tracer, crit, splash), loot_pickup
+    scripts/world/    arena (zones, layouts, waves, loot), camera_rig, wall_block
+    scripts/ui/       hud, touch_controls, menu_ui (PACK / SKILLS / VENDOR)
+    scripts/loot/     weapon_gen (class_name WeaponGen)
+    data/             weapons.json, rarities.json, enemies.json, skills.json, zones.json

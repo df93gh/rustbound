@@ -1,0 +1,31 @@
+{
+  "tracks": [
+    {
+      "id": "guns", "name": "GUNS",
+      "nodes": [
+        {"id": "gunner",    "name": "Gunslinger",   "desc": "+15% weapon damage",   "req": ""},
+        {"id": "trigger",   "name": "Hair Trigger", "desc": "+15% fire rate",       "req": "gunner"},
+        {"id": "magwell",   "name": "Extended Mag", "desc": "+30% mag size",        "req": "gunner"},
+        {"id": "quickhands","name": "Quick Hands",  "desc": "-25% reload time",     "req": "magwell"}
+      ]
+    },
+    {
+      "id": "grit", "name": "GRIT",
+      "nodes": [
+        {"id": "hide",  "name": "Thick Hide",  "desc": "+25 max HP",            "req": ""},
+        {"id": "fleet", "name": "Fleet Foot",  "desc": "+12% move speed",        "req": "hide"},
+        {"id": "slide", "name": "Phase Slide", "desc": "-25% dash cooldown",    "req": "fleet"},
+        {"id": "wind",  "name": "Second Wind", "desc": "Longer dash i-frames",  "req": "hide"}
+      ]
+    },
+    {
+      "id": "scrapper", "name": "SCRAPPER",
+      "nodes": [
+        {"id": "scav",   "name": "Scavenger",    "desc": "+30% scrap from kills",   "req": ""},
+        {"id": "lucky",  "name": "Lucky Find",   "desc": "+25% loot drop chance",   "req": "scav"},
+        {"id": "weak",   "name": "Weak Points",  "desc": "+12% crit chance",        "req": "lucky"},
+        {"id": "magnet", "name": "Scrap Magnet", "desc": "Bigger pickup radius",    "req": "scav"}
+      ]
+    }
+  ]
+}

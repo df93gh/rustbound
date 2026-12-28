@@ -21,6 +21,7 @@ const PAUSE_R := 32.0
 const IDLE := -99            # sentinel (touch ids are >= 0, mouse id is -1)
 
 var player: Node = null
+var enabled := true
 
 var _mouse_mode := false
 var _move_id := IDLE
@@ -39,6 +40,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not enabled:
+		return
 	if _mouse_mode:
 		if event is InputEventMouseButton:
 			var mb := event as InputEventMouseButton
@@ -68,10 +71,28 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	if not enabled:
+		# overlay/menu is up: drop any held stick and stop feeding the player
+		if _move_id != IDLE or _aim_id != IDLE or _btn_id != IDLE:
+			reset_sticks()
+		if player != null and is_instance_valid(player):
+			player.set_move_stick(Vector2.ZERO)
+			player.set_aim_stick(Vector2.ZERO)
+		queue_redraw()
+		return
 	if player != null and is_instance_valid(player):
 		player.set_move_stick(_move_vec)
 		player.set_aim_stick(_aim_vec)
 	queue_redraw()
+
+
+func reset_sticks() -> void:
+	_move_id = IDLE
+	_move_vec = Vector2.ZERO
+	_aim_id = IDLE
+	_aim_vec = Vector2.ZERO
+	_btn_id = IDLE
+	_btn_name = ""
 
 
 # --- geometry --------------------------------------------------------------
@@ -79,6 +100,7 @@ func _process(_delta: float) -> void:
 func _button_centers() -> Dictionary:
 	return {
 		"pause": Vector2(size.x - 58.0, 50.0),
+		"swap": Vector2(size.x * 0.5 - 186.0, size.y - 84.0),
 		"dash": Vector2(size.x * 0.5 - 62.0, size.y - 84.0),
 		"reload": Vector2(size.x * 0.5 + 62.0, size.y - 84.0),
 	}
@@ -92,6 +114,8 @@ func _button_at(pos: Vector2) -> String:
 		return "dash"
 	if pos.distance_to(c["reload"]) <= BTN_R:
 		return "reload"
+	if pos.distance_to(c["swap"]) <= BTN_R:
+		return "swap"
 	return ""
 
 
@@ -146,6 +170,9 @@ func _activate(name: String) -> void:
 		"reload":
 			if player != null and is_instance_valid(player):
 				player.request_reload()
+		"swap":
+			if player != null and is_instance_valid(player):
+				player.request_swap()
 
 
 # --- drawing ---------------------------------------------------------------
@@ -171,6 +198,8 @@ func _draw() -> void:
 		reloading = player.is_reloading()
 		reload_ratio = player.reload_ratio()
 
+	var two_guns := (Game.state.get("weapons", []) as Array).size() > 1
+	_draw_button(c["swap"], "SWAP", RUST if two_guns else Color("3a332d"), -1.0)
 	_draw_button(c["dash"], "DASH", RUST if dash_ratio >= 0.999 else RUST_DARK,
 		dash_ratio if dash_ratio < 0.999 else -1.0)
 	_draw_button(c["reload"], "RLD", RUST_DARK if reloading else RUST,

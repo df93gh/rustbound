@@ -30,6 +30,12 @@ var damage := 7.0
 var bullet_speed := 520.0
 var accuracy := 0.10
 var alive := true
+var kind := "raider"
+var pellets := 1
+var xp_gain := 12
+var scrap_gain := 3
+var is_boss := false
+var _base_scale := 1.0
 
 var _sprite: Sprite2D
 var _shadow: Sprite2D
@@ -41,24 +47,33 @@ var _burst_t := 0.0
 var _strafe_dir := 1
 var _strafe_t := 1.5
 var _knock := Vector2.ZERO
+var _detour_t := 0.0
+var _detour_dir := Vector2.ZERO
+var _stuck_t := 0.0
 var _show_hp_t := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
-func configure(p_stats: Dictionary, wave: int) -> void:
+func configure(p_stats: Dictionary, wave: int, p_kind: String = "raider") -> void:
 	stats = p_stats
-	var scale_hp := 1.0 + 0.12 * float(wave - 1)
-	var scale_dmg := 1.0 + 0.06 * float(wave - 1)
+	kind = p_kind
+	is_boss = p_kind == "warden"
+	_base_scale = 1.9 if is_boss else 1.0
+	var scale_hp := (1.0 + 0.12 * float(wave - 1)) if not is_boss else 1.0
+	var scale_dmg := (1.0 + 0.06 * float(wave - 1)) if not is_boss else 1.0
 	max_hp = float(stats.get("hp", 40.0)) * scale_hp
 	hp = max_hp
-	speed = float(stats.get("speed", 105.0)) * (1.0 + 0.03 * float(wave - 1))
+	speed = float(stats.get("speed", 105.0)) * ((1.0 + 0.03 * float(wave - 1)) if not is_boss else 1.0)
 	preferred_range = float(stats.get("preferred_range", 230.0))
-	fire_interval = maxf(0.55, float(stats.get("fire_interval", 1.15)) - 0.04 * float(wave - 1))
+	fire_interval = maxf(0.55, float(stats.get("fire_interval", 1.15)) - (0.04 * float(wave - 1) if not is_boss else 0.0))
 	burst = int(stats.get("burst", 2))
 	burst_gap = float(stats.get("burst_gap", 0.15))
 	damage = float(stats.get("damage", 7.0)) * scale_dmg
 	bullet_speed = float(stats.get("bullet_speed", 520.0))
 	accuracy = float(stats.get("accuracy", 0.10))
+	pellets = maxi(1, int(stats.get("pellets", 1)))
+	xp_gain = int(stats.get("xp", 10))
+	scrap_gain = int(stats.get("scrap", 2))
 	_fire_cd = _rng.randf_range(0.5, 1.1)
 
 
@@ -93,9 +108,11 @@ func _ready() -> void:
 	add_child(_flash_sprite)
 
 	# spawn pop
-	scale = Vector2(0.6, 0.6)
+	scale = Vector2(0.6, 0.6) * _base_scale
+	if is_boss:
+		_sprite.modulate = Color(1.0, 0.78, 0.72)
 	var tw := create_tween()
-	tw.tween_property(self, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "scale", Vector2.ONE * _base_scale, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _physics_process(delta: float) -> void:
@@ -129,7 +146,10 @@ func _physics_process(delta: float) -> void:
 
 	var side := dir.orthogonal() * float(_strafe_dir)
 	var desired := Vector2.ZERO
-	if dist > preferred_range + 30.0:
+	if _detour_t > 0.0:
+		_detour_t -= delta
+		desired = (_detour_dir + dir * 0.35).normalized() * speed
+	elif dist > preferred_range + 30.0:
 		desired = dir * speed
 	elif dist < preferred_range - 60.0:
 		desired = (-dir * 0.8 + side * 0.5).normalized() * speed
@@ -138,6 +158,17 @@ func _physics_process(delta: float) -> void:
 	velocity = velocity.move_toward(desired + _knock, 1200.0 * delta)
 	_knock = _knock.move_toward(Vector2.ZERO, 900.0 * delta)
 	move_and_slide()
+
+	# Stuck against geometry? Slide along a perpendicular for a moment.
+	if desired.length() > 30.0:
+		if get_real_velocity().length() < desired.length() * 0.35:
+			_stuck_t += delta
+			if _stuck_t > 0.3 and _detour_t <= 0.0:
+				_stuck_t = 0.0
+				_detour_t = 0.9
+				_detour_dir = side * (-1.0 if _rng.randf() < 0.5 else 1.0)
+		else:
+			_stuck_t = 0.0
 
 	# --- shooting
 	_fire_cd -= delta
@@ -163,10 +194,15 @@ func _has_los(dir: Vector2, dist: float) -> bool:
 func _shoot(dir: Vector2) -> void:
 	if arena == null:
 		return
-	var aim := dir.rotated(_rng.randf_range(-accuracy, accuracy))
-	arena.spawn_bullet(global_position + dir * 26.0, aim, bullet_speed, damage, MASK_BULLET,
-		BULLET_COLOR, false, 1.6)
-	Audio.play("shoot", -12.0, _rng.randf_range(0.68, 0.78))
+	var from := global_position + dir * (26.0 * _base_scale)
+	for i in pellets:
+		var a := 0.0
+		if pellets > 1:
+			a = lerpf(-accuracy * 4.0, accuracy * 4.0, float(i) / float(pellets - 1))
+		a += _rng.randf_range(-accuracy, accuracy)
+		arena.spawn_bullet(from, dir.rotated(a), bullet_speed, damage, MASK_BULLET,
+			BULLET_COLOR, false, 1.6)
+	Audio.play("shoot", (-12.0 if not is_boss else -6.0), _rng.randf_range(0.68, 0.78) if not is_boss else 0.55)
 
 
 func take_damage(amount: float, from_pos: Vector2, crit: bool = false) -> void:

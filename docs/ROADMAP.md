@@ -36,24 +36,31 @@ M1 notes / gotchas found while building it:
 
 ## M2 - Loot and weapons
 
-- [ ] Weapon data model + procedural generator (type x maker x rarity x mods)
-- [ ] 5 weapon types, 5 makers, 6 rarity tiers, elements
-- [ ] Drop rolls from enemy loot tables, pickups, equip/compare
-- [ ] Loot cards + rarity frames + vending-machine sell
+- [x] Weapon data model + procedural generator (type x maker x rarity x mods)
+- [x] 5 weapon types, 5 makers, 6 rarity tiers, elements
+      (elements are name/colour only for now - no DoT/chain/cryo mechanics yet)
+- [x] Drop rolls from enemies (boss always drops), rarity-coloured pickups with magnet
+- [x] Equip / swap (2 slots + 12-slot pack), detail card, sell for scrap
+- [x] Loot toast, rarity frames, vendor buys + sells, auto-sell when pack is full
+- [ ] Side-by-side compare numbers on the card (card shows the item's own stats only)
 
 ## M3 - Zone run
 
-- [ ] 3-5 arena chain, wave spawner, room locks, forward gate
-- [ ] 3 more enemy types + boss with phases
-- [ ] Chests, Vault Gate bonus roll, extraction
+- [x] Arena chain per zone, wave spawner, clear -> intermission -> next area gate
+- [x] 3 zones x 3 arenas with their own floor/wall tint, layouts, wave counts, story lines
+- [x] Boss arena: WARDEN (1.9x raider, 5-pellet fan, own HP bar) on the last arena of each zone
+- [ ] More enemy types (still raider + warden only; skitter/sentry not built)
+- [ ] Chests / Vault Gate bonus roll (boss drop covers this for now)
 
 ## M4 - RPG layer
 
-- [ ] XP, levels, skill points, 3 tracks
+- [x] XP per kill, level curve, +HP per level, +1 skill point per level
+- [x] 12-node skill tree in 3 tracks (Guns / Grit / Scrapper) with prereqs, all effects live
+- [x] Skill / pack / vendor menu (one tabbed screen, opened from pause or intermission)
+- [x] Save/load JSON (user://save.json) - saved on zone clear and quit
 - [ ] 3 playable classes with action skills
-- [ ] Hub: vending machine, contract board, stash
-- [ ] Save/load JSON (user://save.json)
-- [ ] Audio pass: SFX + 1 adaptive music loop
+- [ ] Hub with contract board + stash (vendor is between arenas for now)
+- [ ] Music (SFX pass done)
 
 ## M5 - Ship
 

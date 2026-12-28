@@ -1,0 +1,36 @@
+{
+  "types": {
+    "pistol":   {"name": "Sidearm",  "damage": 11.0, "rps": 8.0,  "mag": 12, "reload": 1.05, "spread": 0.045, "pellets": 1, "speed": 980,  "life": 0.90, "value": 30, "color": "#ffe9b8"},
+    "smg":      {"name": "SMG",      "damage": 7.0,  "rps": 12.0, "mag": 24, "reload": 1.30, "spread": 0.085, "pellets": 1, "speed": 900,  "life": 0.80, "value": 40, "color": "#ffe9b8"},
+    "shotgun":  {"name": "Shotgun",  "damage": 6.0,  "rps": 1.6,  "mag": 6,  "reload": 1.50, "spread": 0.24,  "pellets": 6, "speed": 820,  "life": 0.42, "value": 45, "color": "#ffd9a0"},
+    "rifle":    {"name": "Rifle",    "damage": 13.0, "rps": 6.5,  "mag": 18, "reload": 1.35, "spread": 0.035, "pellets": 1, "speed": 1100, "life": 1.00, "value": 50, "color": "#ffe9b8"},
+    "launcher": {"name": "Launcher", "damage": 26.0, "rps": 1.1,  "mag": 4,  "reload": 1.90, "spread": 0.05,  "pellets": 1, "speed": 640,  "life": 1.40, "value": 70, "color": "#ffb060", "splash": 70.0}
+  },
+  "makers": {
+    "kestrel": {"name": "Kestrel", "prefix": "",        "flavor": "Nothing to complain about.",       "damage": 1.00, "rps": 1.00, "mag": 1.00, "spread": 1.00, "reload": 1.00, "value": 1.00},
+    "bulwark": {"name": "Bulwark", "prefix": "Heavy ",  "flavor": "Rated to stop a truck.",           "damage": 1.55, "rps": 0.72, "mag": 0.80, "spread": 1.10, "reload": 1.05, "value": 1.15},
+    "zephyr":  {"name": "Zephyr",  "prefix": "Light ",  "flavor": "Sprays like a burst pipe.",        "damage": 0.72, "rps": 1.45, "mag": 1.30, "spread": 1.50, "reload": 1.00, "value": 1.10},
+    "torvold": {"name": "Torvold", "prefix": "Loud ",   "flavor": "Do not hold near face.",           "damage": 1.25, "rps": 0.85, "mag": 0.85, "spread": 1.20, "reload": 1.10, "value": 1.20, "splash": 35.0},
+    "vesper":  {"name": "Vesper",  "prefix": "Vesper ", "flavor": "It hums when it is hungry.",       "damage": 0.95, "rps": 1.10, "mag": 1.50, "spread": 0.90, "reload": 1.00, "value": 1.15, "element": true}
+  },
+  "elements": {
+    "kinetic":    {"name": "Kinetic",    "color": "#ffe9b8"},
+    "incendiary": {"name": "Incendiary", "color": "#ff7a2a"},
+    "shock":      {"name": "Shock",      "color": "#7fd8ff"},
+    "corrosive":  {"name": "Corrosive",  "color": "#b6f04a"},
+    "cryo":       {"name": "Cryo",       "color": "#cfeaff"}
+  },
+  "mods": [
+    {"id": "dmg",    "label": "+22% damage",        "stat": "damage", "mult": 1.22},
+    {"id": "rate",   "label": "+16% fire rate",     "stat": "rps",    "mult": 1.16},
+    {"id": "mag",    "label": "+35% mag size",      "stat": "mag",    "mult": 1.35, "min_rarity": 1},
+    {"id": "reload", "label": "-22% reload time",   "stat": "reload", "mult": 0.78},
+    {"id": "spread", "label": "-32% spread",        "stat": "spread", "mult": 0.68, "min_rarity": 1},
+    {"id": "crit",   "label": "+8% crit chance",    "stat": "crit",   "add": 0.08},
+    {"id": "pellet", "label": "+1 projectile",      "stat": "pellets","add": 1.0, "min_rarity": 2},
+    {"id": "speed",  "label": "+25% bullet speed",  "stat": "speed",  "mult": 1.25},
+    {"id": "splash", "label": "Explosive rounds",   "stat": "splash", "add": 34.0, "min_rarity": 2}
+  ],
+  "names": ["Bastion", "Clatter", "Dogleg", "Hollow", "Rook", "Sable", "Tally", "Vulture", "Wick", "Zigzag", "Cinder", "Gristle", "Marrow", "Tinpot", "Halcyon", "Rattler", "Quill", "Brass", "Hangnail", "Dust", "Kickback", "Latch", "Mourn", "Nettle", "Pike", "Rumble", "Slate", "Thorn", "Walker", "Yarrow"],
+  "flavors": ["Trademark pending.", "Sold as-is.", "Some assembly required.", "Smells like victory. Mostly.", "Batteries not included.", "May void your warranty.", "Tested on volunteers.", "Do not lick the barrel.", "Handmade by someone who hates you.", "Certified by nobody.", "Fires when it wants to.", "Now with more gun."]
+}

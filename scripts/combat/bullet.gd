@@ -13,10 +13,12 @@ var mask := 1              # collision bits: 1 walls, 2 player, 4 enemies
 var color := Color("ffe9b8")
 var friendly := true
 var crit := false
+var splash := 0.0
 
 
 func setup(p_from: Vector2, p_dir: Vector2, p_speed: float, p_damage: float,
-		p_mask: int, p_color: Color, p_friendly: bool, p_life: float = 1.0, p_crit: bool = false) -> void:
+		p_mask: int, p_color: Color, p_friendly: bool, p_life: float = 1.0, p_crit: bool = false,
+		p_splash: float = 0.0) -> void:
 	position = p_from
 	dir = p_dir.normalized()
 	speed = p_speed
@@ -26,6 +28,7 @@ func setup(p_from: Vector2, p_dir: Vector2, p_speed: float, p_damage: float,
 	friendly = p_friendly
 	life = p_life
 	crit = p_crit
+	splash = p_splash
 	rotation = dir.angle()
 
 
@@ -41,9 +44,14 @@ func _physics_process(delta: float) -> void:
 	var hit := get_world_2d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		var col: Object = hit.get("collider")
+		var at: Vector2 = hit.get("position", to)
 		if col != null and col.has_method("take_damage"):
 			col.take_damage(damage, global_position, crit)
-		global_position = hit.get("position", to)
+		if splash > 0.0 and friendly:
+			var arena: Node = get_tree().get_first_node_in_group("arena")
+			if arena != null:
+				arena.explode(at, splash, damage * 0.6)
+		global_position = at
 		queue_free()
 		return
 	global_position = to
