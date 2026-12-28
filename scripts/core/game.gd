@@ -2,7 +2,7 @@ extends Node
 ## Game autoload: persistent player state, data tables, save/load, input map.
 ## Scene-local logic does not live here; this is profile + rules data only.
 
-const VERSION := "0.3.0-m3"
+const VERSION := "0.3.1-m3"
 const SAVE_PATH := "user://save.json"
 const DATA_DIR := "res://data/"
 

@@ -51,6 +51,8 @@ M1 notes / gotchas found while building it:
       on the right wall (unlock as zones are cleared), decorative props, walk-through travel
 - [x] Skitter (fast melee rusher) mixed into zones 2-3; raider + warden sprites redrawn,
       dedicated 96px warden sprite
+- [x] Player sprite redrawn to read as a person from above (face, hat, arms, hands on gun)
+- [x] README screenshot gallery (docs/screenshots/)
 - [x] 3 zones x 3 arenas with their own floor/wall tint, layouts, wave counts, story lines
 - [x] Boss arena: WARDEN (1.9x raider, 5-pellet fan, own HP bar) on the last arena of each zone
 - [x] Medkits: buy at the medic, use mid-fight (H / MED button), heal 50% max HP

@@ -47,6 +47,12 @@
   failed to draw on the emulator's SwiftShader GLES3 stack, and the silhouette
   needs no shader at all. Planned: `cel.gdshader` (posterize), `halftone.gdshader`
   (screen-space dot overlay), `outline.gdshader` (runtime ink for drawn shapes).
+- **Player silhouette**: the sprite must read as a person from above, not a
+  blob: face circle with brow line and two eyes, hat brim + darker leather crown
+  pushed back behind the face, two ink-underlined sleeved arms reaching forward
+  with skin hands ON the gun, rust shoulders wider than the head, backpack
+  behind. Draw ink lines under limbs that cross the torso - the final outline
+  pass only inks the outer silhouette, so touching shapes would merge.
 - **Props / decor**: `tools/gen_sprites.py` also draws crate, barrel, rock, bones,
   sign, vending machine and medic station sprites; Arena scatters them per room
   (avoiding walls, spawns, gates and NPCs). Walls get a soft drop shadow + top lip.

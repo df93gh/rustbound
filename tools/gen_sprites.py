@@ -34,41 +34,58 @@ def _shade(d: ImageDraw.ImageDraw, box: tuple[int, int, int, int], col: tuple) -
 
 # --- actors ---------------------------------------------------------------
 
+SKIN = A.hex_rgba("#e8bd93")
+SKIN_D = A.hex_rgba("#c08f63")
+HAT = A.hex_rgba("#7b5636")
+HAT_D = A.hex_rgba("#553a22")
+HAIR = A.hex_rgba("#3a2a1c")
+
+
 def make_player() -> Image.Image:
-    """Ruster: rust poncho, bone wide-brim hat, sidearm forward. 48x48."""
+    """Ruster seen from above, facing +X: face with eyes under a hat pushed
+    back, two sleeved arms with hands on the gun, shoulders, backpack. 48x48."""
     S = 48
     img = A.new_layer((S, S))
     d = ImageDraw.Draw(img)
 
-    # bedroll / pack slung behind (reads as bulk from above)
-    d.rounded_rectangle((6, 15, 19, 33), radius=5, fill=STEEL_D)
-    d.rectangle((8, 18, 12, 30), fill=STEEL)
-    d.line((8, 24, 16, 24), fill=INK, width=2)
+    # --- backpack / bedroll behind the shoulders
+    d.rounded_rectangle((2, 16, 13, 32), radius=4, fill=STEEL_D)
+    d.rectangle((4, 19, 7, 29), fill=STEEL)
+    d.line((4, 24, 11, 24), fill=INK, width=2)
 
-    # poncho torso
-    d.ellipse((11, 10, 36, 38), fill=RUST)
-    _shade(d, (11, 10, 36, 38), RUST_D)
-    d.arc((16, 15, 31, 33), 200, 340, fill=RUST_D, width=2)
+    # --- torso: jacket, shoulders wider than the head
+    d.ellipse((8, 10, 31, 38), fill=RUST)
+    _shade(d, (8, 10, 31, 38), RUST_D)
+    d.arc((14, 17, 26, 31), 200, 340, fill=RUST_D, width=2)
 
-    # off-hand arm + gun arm
-    d.ellipse((26, 12, 35, 20), fill=BONE)
-    d.ellipse((27, 30, 36, 37), fill=BONE)
+    # --- gun (arms + hands go on top of the grip)
+    d.rectangle((33, 21, 46, 26), fill=STEEL)
+    d.rectangle((44, 22, 48, 25), fill=INK)              # muzzle
+    d.rectangle((35, 26, 39, 31), fill=INK)              # grip
+    d.line((34, 22, 43, 22), fill=INK, width=1)          # slide line
 
-    # sidearm with slide + grip, pointing +X
-    d.rectangle((30, 21, 46, 26), fill=STEEL)
-    d.rectangle((43, 22, 48, 25), fill=INK)
-    d.rectangle((33, 26, 37, 30), fill=INK)
-    d.line((32, 22, 42, 22), fill=INK, width=1)
+    # --- arms: ink under-line + sleeve + skin hand (ink keeps them separate
+    # from the torso, which the final outline pass cannot do)
+    for shoulder, hand in (((21, 13), (35.5, 18.5)), ((21, 35), (35.5, 29.5))):
+        d.line((shoulder, hand), fill=INK, width=11)
+        d.line((shoulder, hand), fill=RUST, width=6)
+        d.ellipse((hand[0] - 4.0, hand[1] - 4.0, hand[0] + 4.0, hand[1] + 4.0), fill=INK)
+        d.ellipse((hand[0] - 2.6, hand[1] - 2.6, hand[0] + 2.6, hand[1] + 2.6), fill=SKIN)
 
-    # head: wide-brim hat from above (brim, band, crown)
-    d.ellipse((16, 15, 34, 33), fill=BONE)
-    d.chord((16, 15, 34, 33), 20, 160, fill=SAND)
-    d.ellipse((21, 20, 31, 30), fill=SAND)
-    d.ellipse((23, 22, 29, 28), fill=A.hex_rgba(P["sand_dark"]))
+    # --- hat pushed back: bone brim + leather crown behind the face
+    d.ellipse((10, 13, 29, 35), fill=BONE)
+    d.chord((10, 13, 29, 35), 25, 155, fill=SAND)
+    d.ellipse((12, 19, 22, 29), fill=HAT)
+    d.ellipse((14, 21, 19, 27), fill=HAT_D)
 
-    img = _outline(img, 3)
-    ImageDraw.Draw(img).arc((18, 17, 28, 27), 195, 250, fill=A.hex_rgba(P["white"], 220), width=2)
-    return img
+    # --- face (skin) in front of the hat, with brow line and eyes
+    d.ellipse((19, 18, 32, 31), fill=SKIN)
+    d.chord((19, 18, 32, 31), 45, 135, fill=SKIN_D)      # jaw shadow only
+    d.line((26, 19, 30, 19), fill=HAIR, width=2)         # brow / fringe
+    d.ellipse((27, 21, 29, 23), fill=INK)
+    d.ellipse((27, 26, 29, 28), fill=INK)
+
+    return _outline(img, 3)
 
 
 def make_raider() -> Image.Image:
