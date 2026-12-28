@@ -47,6 +47,12 @@
   failed to draw on the emulator's SwiftShader GLES3 stack, and the silhouette
   needs no shader at all. Planned: `cel.gdshader` (posterize), `halftone.gdshader`
   (screen-space dot overlay), `outline.gdshader` (runtime ink for drawn shapes).
+- **Props / decor**: `tools/gen_sprites.py` also draws crate, barrel, rock, bones,
+  sign, vending machine and medic station sprites; Arena scatters them per room
+  (avoiding walls, spawns, gates and NPCs). Walls get a soft drop shadow + top lip.
+- **PIL gotcha**: `ImageDraw` overwrites pixels - semi-transparent fills on an
+  RGBA image punch holes instead of blending. Draw textured tiles (floor) on an
+  RGB image with solid blended colours, then convert to RGBA at the end.
 - **Audio**: `tools/gen_sfx.py` synthesizes all SFX as WAV (no samples needed):
   gunshots are noise bursts with a pitch-swept body, hits are short clicks,
   pickups are two-tone blips.

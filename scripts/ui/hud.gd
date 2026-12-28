@@ -39,6 +39,8 @@ var _banner_col := BONE
 var _toast := ""
 var _toast_col := BONE
 var _toast_t := 0.0
+var _potions := 0
+var _prompt := ""
 
 
 func _ready() -> void:
@@ -49,6 +51,8 @@ func _ready() -> void:
 	Events.level_up.connect(_on_level_up)
 	Events.scrap_changed.connect(_on_scrap_changed)
 	Events.loot_collected.connect(_on_loot_collected)
+	Events.notice.connect(_on_notice)
+	Events.potion_used.connect(_on_potion_used)
 
 
 func _on_wave_started(n: int) -> void:
@@ -100,6 +104,19 @@ func clear_banner() -> void:
 	queue_redraw()
 
 
+func show_banner(text: String, col: Color, t: float) -> void:
+	_show_banner(text, col, t)
+
+
+func _on_notice(text: String) -> void:
+	_show_banner(text, SAND, 2.4)
+
+
+func _on_potion_used(count_left: int) -> void:
+	_potions = count_left
+	queue_redraw()
+
+
 func _show_banner(text: String, col: Color, t: float) -> void:
 	_banner = text
 	_banner_col = col
@@ -137,6 +154,12 @@ func _process(delta: float) -> void:
 	var p_rel: bool = player.is_reloading()
 	var p_rr: float = player.reload_ratio()
 	var p_dr: float = player.dash_ratio()
+	var p_potions: int = Game.potions()
+	var p_prompt: String = str(player.interact_prompt)
+	if p_potions != _potions or p_prompt != _prompt:
+		_potions = p_potions
+		_prompt = p_prompt
+		queue_redraw()
 	var w: Dictionary = player.weapon
 	var wn := str(w.get("name", ""))
 	var wc := Game.rarity_color(str(w.get("rarity", "common")))
@@ -184,6 +207,7 @@ func _draw() -> void:
 	if xf > 0.0:
 		draw_rect(Rect2(28, 64, 264.0 * xf, 9), GOLD)
 	_text(FONT_UI, Vector2(bar.end.x + 14, 74), "LV %d" % _level, 16, SAND, 4)
+	_text(FONT_UI, Vector2(bar.end.x + 14, 96), "MED x%d" % _potions, 15, BONE if _potions > 0 else Color(SAND, 0.5), 4)
 
 	# ---- weapon: name in rarity colour + element tag
 	_text(FONT_UI, Vector2(28, 104), _wname, 17, _wrar, 4)
@@ -204,9 +228,13 @@ func _draw() -> void:
 	if (Game.state.get("weapons", []) as Array).size() > 1:
 		_text(FONT_UI, Vector2(196, 170), "SWAP READY", 12, SAND, 4)
 
-	# ---- right block: wave, kills, scrap
-	_text_right(FONT_DISPLAY, size.x - 116, 50, "WAVE %d" % _wave, 30, BONE, 6)
-	_text_right(FONT_UI, size.x - 116, 78, "KILLS %d" % _kills, 18, SAND, 4)
+	# ---- right block: wave/kills (or town header), scrap
+	if arena != null and is_instance_valid(arena) and arena.is_town:
+		_text_right(FONT_DISPLAY, size.x - 116, 50, "CINDERCLIFF", 26, BONE, 6)
+		_text_right(FONT_UI, size.x - 116, 78, "ZONES %d / 3" % int(Game.state.get("zones_cleared", 0)), 18, SAND, 4)
+	else:
+		_text_right(FONT_DISPLAY, size.x - 116, 50, "WAVE %d" % _wave, 30, BONE, 6)
+		_text_right(FONT_UI, size.x - 116, 78, "KILLS %d" % _kills, 18, SAND, 4)
 	_text_right(FONT_UI, size.x - 116, 104, "SCRAP %d" % _scrap, 18, GOLD, 4)
 
 	# ---- boss bar
@@ -231,9 +259,38 @@ func _draw() -> void:
 		draw_rect(tr, _toast_col, false, 3.0)
 		_text(FONT_UI, Vector2(tr.position.x + 14, tr.position.y + 24), _toast, 18, _toast_col, 0)
 
-	# ---- banner
+	# ---- interact prompt (near an NPC)
+	if _prompt != "":
+		var label := "TRADE" if _prompt == "vendor" else "MEDIC"
+		_text_center(FONT_UI, size.x * 0.5, size.y - 196, "E  -  %s" % label, 20, GOLD, 6)
+
+	# ---- banner (shrinks + wraps long radio lines)
 	if _banner != "":
-		_text_center(FONT_DISPLAY, size.x * 0.5, size.y * 0.30, _banner, 62, _banner_col, 12)
+		var lines := _wrap_banner(_banner, 42)
+		var fsize := 62
+		if _banner.length() > 20:
+			fsize = 40 if _banner.length() <= 64 else 30
+		var by := size.y * 0.28
+		for i in lines.size():
+			_text_center(FONT_DISPLAY, size.x * 0.5, by + float(i) * (float(fsize) + 6.0), lines[i], fsize, _banner_col, 10)
+
+
+func _wrap_banner(text: String, max_chars: int) -> Array:
+	var words := text.split(" ", false)
+	var lines: Array = []
+	var cur := ""
+	for wd in words:
+		var candidate := wd if cur == "" else cur + " " + wd
+		if candidate.length() > max_chars and cur != "":
+			lines.append(cur)
+			cur = wd
+		else:
+			cur = candidate
+	if cur != "":
+		lines.append(cur)
+	if lines.size() > 2:
+		lines = [lines[0], " ".join(lines.slice(1))]
+	return lines
 
 
 func _text(font: Font, pos: Vector2, text: String, fsize: int, col: Color, outline: int = 5) -> void:

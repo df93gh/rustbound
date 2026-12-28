@@ -4,6 +4,7 @@ extends StaticBody2D
 
 const WALL_TEX := preload("res://assets/art/sprites/wall_rust.png")
 const INK := Color("14110f")
+const BONE := Color("e8dcc0")
 
 var block_size := Vector2(64, 64)
 
@@ -35,5 +36,9 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	# chunky ink border on top of the plate tiling
+	# soft drop shadow below/right for a bit of height, then the chunky ink border
+	draw_rect(Rect2(Vector2(6, block_size.y), Vector2(block_size.x, 16)), Color(0, 0, 0, 0.22))
+	draw_rect(Rect2(Vector2(block_size.x, 6), Vector2(16, block_size.y)), Color(0, 0, 0, 0.18))
 	draw_rect(Rect2(Vector2.ZERO, block_size), INK, false, 8.0)
+	# top lip highlight
+	draw_line(Vector2(6, 6), Vector2(block_size.x - 6, 6), Color(BONE, 0.22), 3.0)

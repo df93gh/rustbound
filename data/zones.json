@@ -1,40 +1,159 @@
 {
   "zones": [
     {
-      "id": "dustpan", "name": "THE DUSTPAN", "level": 1,
-      "tint": {"floor": [1.0, 1.0, 1.0], "wall": [1.0, 1.0, 1.0]},
-      "brief": ["MOTH: Welcome to Kestrel-9, Ruster.", "MOTH: The Dustpan is where Helix dumped what it did not want.", "MOTH: Clear the Scrapjacks. Find the Vault Gate."],
-      "arenas": [
-        {"name": "Dustpan Flats",    "layout": 0, "waves": 2, "boss": false},
-        {"name": "Bone Yard",        "layout": 1, "waves": 3, "boss": false},
-        {"name": "Old Pump Station", "layout": 2, "waves": 2, "boss": true}
+      "id": "dustpan",
+      "name": "THE DUSTPAN",
+      "level": 1,
+      "tint": {
+        "floor": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "wall": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "brief": [
+        "MOTH: Welcome to Kestrel-9, Ruster.",
+        "MOTH: The Dustpan is where Helix dumped what it did not want.",
+        "MOTH: Clear the Scrapjacks. Find the Vault Gate."
       ],
-      "radio": ["MOTH: That was the easy part.", "MOTH: Something big is awake in here.", "MOTH: Gate is open. Next stop: Scrapworks."],
-      "outro": "THE DUSTPAN IS CLEAR"
+      "arenas": [
+        {
+          "name": "Dustpan Flats",
+          "layout": 0,
+          "waves": 2,
+          "boss": false
+        },
+        {
+          "name": "Bone Yard",
+          "layout": 1,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "Old Pump Station",
+          "layout": 2,
+          "waves": 2,
+          "boss": true
+        }
+      ],
+      "radio": [
+        "MOTH: That was the easy part.",
+        "MOTH: Something big is awake in here.",
+        "MOTH: Gate is open. Next stop: Scrapworks."
+      ],
+      "outro": "THE DUSTPAN IS CLEAR",
+      "mix": {
+        "raider": 1.0
+      }
     },
     {
-      "id": "scrapworks", "name": "SCRAPWORKS", "level": 4,
-      "tint": {"floor": [0.72, 0.84, 1.0], "wall": [0.86, 0.92, 1.04]},
-      "brief": ["MOTH: Smells like coolant and bad decisions.", "MOTH: Helix built this place to melt things.", "MOTH: The Foreman never left his office. Clear it out."],
-      "arenas": [
-        {"name": "Loading Bay",     "layout": 3, "waves": 3, "boss": false},
-        {"name": "The Grinder",     "layout": 2, "waves": 3, "boss": false},
-        {"name": "Foreman's Office","layout": 1, "waves": 2, "boss": true}
+      "id": "scrapworks",
+      "name": "SCRAPWORKS",
+      "level": 4,
+      "tint": {
+        "floor": [
+          0.72,
+          0.84,
+          1.0
+        ],
+        "wall": [
+          0.86,
+          0.92,
+          1.04
+        ]
+      },
+      "brief": [
+        "MOTH: Smells like coolant and bad decisions.",
+        "MOTH: Helix built this place to melt things.",
+        "MOTH: The Foreman never left his office. Clear it out."
       ],
-      "radio": ["MOTH: They are getting organized down here.", "MOTH: Mind the teeth on that thing.", "MOTH: Vault Gate is singing. Head for the ruins."],
-      "outro": "SCRAPWORKS IS SILENT"
+      "arenas": [
+        {
+          "name": "Loading Bay",
+          "layout": 3,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "The Grinder",
+          "layout": 2,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "Foreman's Office",
+          "layout": 1,
+          "waves": 2,
+          "boss": true
+        }
+      ],
+      "radio": [
+        "MOTH: They are getting organized down here.",
+        "MOTH: Mind the teeth on that thing.",
+        "MOTH: Vault Gate is singing. Head for the ruins."
+      ],
+      "outro": "SCRAPWORKS IS SILENT",
+      "mix": {
+        "raider": 0.72,
+        "skitter": 0.28
+      }
     },
     {
-      "id": "vaultgate", "name": "VAULTGATE RUINS", "level": 8,
-      "tint": {"floor": [0.66, 0.58, 0.95], "wall": [1.0, 0.72, 0.86]},
-      "brief": ["MOTH: This is what Helix was digging for.", "MOTH: Something behind that gate is answering back.", "MOTH: Whatever you find, do not let it out."],
-      "arenas": [
-        {"name": "Outer Seal",   "layout": 0, "waves": 3, "boss": false},
-        {"name": "Hall of Teeth", "layout": 3, "waves": 3, "boss": false},
-        {"name": "The Gate",     "layout": 2, "waves": 2, "boss": true}
+      "id": "vaultgate",
+      "name": "VAULTGATE RUINS",
+      "level": 8,
+      "tint": {
+        "floor": [
+          0.66,
+          0.58,
+          0.95
+        ],
+        "wall": [
+          1.0,
+          0.72,
+          0.86
+        ]
+      },
+      "brief": [
+        "MOTH: This is what Helix was digging for.",
+        "MOTH: Something behind that gate is answering back.",
+        "MOTH: Whatever you find, do not let it out."
       ],
-      "radio": ["MOTH: The walls are warm. That is new.", "MOTH: Half the garrison is already inside.", "MOTH: Last door. Make it count."],
-      "outro": "THE VAULT GATE CRACKS OPEN"
+      "arenas": [
+        {
+          "name": "Outer Seal",
+          "layout": 0,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "Hall of Teeth",
+          "layout": 3,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "The Gate",
+          "layout": 2,
+          "waves": 2,
+          "boss": true
+        }
+      ],
+      "radio": [
+        "MOTH: The walls are warm. That is new.",
+        "MOTH: Half the garrison is already inside.",
+        "MOTH: Last door. Make it count."
+      ],
+      "outro": "THE VAULT GATE CRACKS OPEN",
+      "mix": {
+        "raider": 0.55,
+        "skitter": 0.45
+      }
     }
   ]
 }

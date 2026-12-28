@@ -1,11 +1,10 @@
-"""Generate Rustbound's core gameplay sprites (top-down, inked cel style).
+"""Generate Rustbound's gameplay sprites (top-down, inked cel style).
 
 Everything faces +X (right) so actors can simply rotate to their aim direction.
-Run: python3 tools/gen_sprites.py
+Run: python3 tools/gen_sprites.py   (preview: build/art_preview.png)
 """
 from __future__ import annotations
 
-import math
 import random
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -14,199 +13,362 @@ import artlib as A
 from artlib import PALETTE as P
 
 INK = A.hex_rgba(P["ink"])
+BONE = A.hex_rgba(P["bone"])
+SAND = A.hex_rgba(P["sand"])
+STEEL = A.hex_rgba(P["steel"])
+STEEL_D = A.hex_rgba(P["steel_dark"])
+RUST = A.hex_rgba(P["rust"])
+RUST_D = A.hex_rgba(P["rust_dark"])
+BLOOD = A.hex_rgba(P["blood"])
+CYAN = A.hex_rgba(P["heliocyan"])
 
 
-def _outline_shape(layer: Image.Image, width: int = 3) -> Image.Image:
+def _outline(layer: Image.Image, width: int = 3) -> Image.Image:
     return A.ink_outline(layer, width)
 
 
-def _shade_half(d: ImageDraw.ImageDraw, box: tuple[int, int, int, int], dark: str, top_frac: float = 0.55) -> None:
-    """Hard two-tone shading: fill the lower part of an ellipse bbox with `dark`."""
-    x0, y0, x1, y1 = box
-    h = y1 - y0
-    d.chord((x0, y0, x1, y1), 0, 180, fill=A.hex_rgba(dark))
-    # chord(0..180) covers the bottom half; pull it up a touch for a 55/45 split
-    if top_frac > 0.5:
-        cut = int(y0 + h * (top_frac - 0.5))
-        d.rectangle((x0, cut, x1, y0 + h // 2 + 2), fill=A.hex_rgba(dark))
+def _shade(d: ImageDraw.ImageDraw, box: tuple[int, int, int, int], col: tuple) -> None:
+    """Hard bottom-half shadow inside an ellipse bbox."""
+    d.chord(box, 8, 172, fill=col)
 
+
+# --- actors ---------------------------------------------------------------
 
 def make_player() -> Image.Image:
-    """Ruster: rust jacket, bone hat, sidearm forward. One layer, one ink pass."""
+    """Ruster: rust poncho, bone wide-brim hat, sidearm forward. 48x48."""
     S = 48
     img = A.new_layer((S, S))
     d = ImageDraw.Draw(img)
 
-    # backpack (behind the torso, reads as bulk from above)
-    d.rounded_rectangle((7, 15, 20, 33), radius=4, fill=A.hex_rgba(P["steel_dark"]))
-    d.rectangle((9, 18, 13, 30), fill=A.hex_rgba(P["steel"]))
+    # bedroll / pack slung behind (reads as bulk from above)
+    d.rounded_rectangle((6, 15, 19, 33), radius=5, fill=STEEL_D)
+    d.rectangle((8, 18, 12, 30), fill=STEEL)
+    d.line((8, 24, 16, 24), fill=INK, width=2)
 
-    # torso
-    d.ellipse((11, 11, 35, 37), fill=A.hex_rgba(P["rust"]))
-    d.chord((11, 11, 35, 37), 10, 170, fill=A.hex_rgba(P["rust_dark"]))
+    # poncho torso
+    d.ellipse((11, 10, 36, 38), fill=RUST)
+    _shade(d, (11, 10, 36, 38), RUST_D)
+    d.arc((16, 15, 31, 33), 200, 340, fill=RUST_D, width=2)
 
-    # arms reaching forward to the grip (skin tone)
-    for cy in (15, 33):
-        d.ellipse((26, cy - 4, 34, cy + 4), fill=A.hex_rgba(P["bone"]))
+    # off-hand arm + gun arm
+    d.ellipse((26, 12, 35, 20), fill=BONE)
+    d.ellipse((27, 30, 36, 37), fill=BONE)
 
-    # sidearm, pointing +X
-    d.rectangle((31, 21, 45, 27), fill=A.hex_rgba(P["steel"]))
-    d.rectangle((43, 22, 47, 26), fill=A.hex_rgba(P["ink"]))
+    # sidearm with slide + grip, pointing +X
+    d.rectangle((30, 21, 46, 26), fill=STEEL)
+    d.rectangle((43, 22, 48, 25), fill=INK)
+    d.rectangle((33, 26, 37, 30), fill=INK)
+    d.line((32, 22, 42, 22), fill=INK, width=1)
 
-    # head last so the hat brim sits clearly on top: wide-brim hat from above
-    d.ellipse((17, 16, 33, 32), fill=A.hex_rgba(P["bone"]))
-    d.chord((17, 16, 33, 32), 15, 165, fill=A.hex_rgba(P["sand"]))
-    d.ellipse((22, 21, 30, 29), fill=A.hex_rgba(P["sand_dark"]))
+    # head: wide-brim hat from above (brim, band, crown)
+    d.ellipse((16, 15, 34, 33), fill=BONE)
+    d.chord((16, 15, 34, 33), 20, 160, fill=SAND)
+    d.ellipse((21, 20, 31, 30), fill=SAND)
+    d.ellipse((23, 22, 29, 28), fill=A.hex_rgba(P["sand_dark"]))
 
-    img = _outline_shape(img, 3)
-    # tiny highlight on the hat brim
-    ImageDraw.Draw(img).arc((19, 18, 29, 28), 190, 250, fill=A.hex_rgba(P["white"], 220), width=2)
+    img = _outline(img, 3)
+    ImageDraw.Draw(img).arc((18, 17, 28, 27), 195, 250, fill=A.hex_rgba(P["white"], 220), width=2)
     return img
 
 
 def make_raider() -> Image.Image:
-    """Raider: dark armor, blood bandana, long rifle, spiked shoulders."""
+    """Scrapjack Raider: dark jacket, steel plate, blood bandana, rifle. 48x48."""
     S = 48
     img = A.new_layer((S, S))
     d = ImageDraw.Draw(img)
 
-    # spiked shoulder pads
-    for cy in (9, 39):
-        d.polygon([(12, cy - 6), (23, cy), (12, cy + 6), (8, cy)], fill=A.hex_rgba(P["steel_dark"]))
+    # spiked pauldrons top and bottom
+    for cy, s in ((8, 1), (40, -1)):
+        d.polygon([(13, cy - 6 * s), (25, cy), (13, cy + 6 * s), (8, cy)], fill=STEEL_D)
+        d.polygon([(15, cy), (23, cy), (15, cy + 3 * s)], fill=STEEL)
 
-    # bulkier torso, shaded to a dark steel rather than pure ink
-    d.ellipse((9, 9, 35, 39), fill=A.hex_rgba(P["steel_dark"]))
-    d.chord((9, 9, 35, 39), 10, 170, fill=A.hex_rgba("#2c343a"))
-
-    # chest rig plate
-    d.rectangle((18, 19, 27, 29), fill=A.hex_rgba(P["steel"]))
+    # jacket
+    d.ellipse((9, 9, 36, 39), fill=STEEL_D)
+    _shade(d, (9, 9, 36, 39), A.hex_rgba("#262e34"))
+    # chest plate with rivets
+    d.rounded_rectangle((17, 18, 28, 30), radius=3, fill=STEEL)
+    d.ellipse((19, 20, 22, 23), fill=INK)
+    d.ellipse((19, 25, 22, 28), fill=INK)
 
     # hands on the rifle
-    for cy in (17, 31):
-        d.ellipse((27, cy - 4, 34, cy + 4), fill=A.hex_rgba(P["bone"]))
+    d.ellipse((26, 14, 34, 21), fill=BONE)
+    d.ellipse((27, 29, 35, 36), fill=BONE)
 
-    # long rifle
-    d.rectangle((28, 22, 46, 26), fill=A.hex_rgba(P["steel"]))
-    d.rectangle((30, 26, 35, 31), fill=A.hex_rgba(P["ink"]))
-    d.rectangle((44, 23, 47, 25), fill=A.hex_rgba(P["ink"]))
+    # long rifle: stock, body, barrel, magazine
+    d.rectangle((33, 22, 47, 26), fill=STEEL)
+    d.rectangle((29, 21, 34, 27), fill=RUST_D)
+    d.rectangle((44, 23, 48, 25), fill=INK)
+    d.polygon([(36, 26), (40, 26), (38, 31)], fill=INK)
 
-    # bandana-wrapped head with bone goggles
-    d.ellipse((17, 16, 32, 32), fill=A.hex_rgba(P["blood"]))
-    d.chord((17, 16, 32, 32), 20, 160, fill=A.hex_rgba("#7e1c24"))
-    d.rectangle((26, 20, 31, 28), fill=A.hex_rgba(P["bone"]))
-    d.rectangle((28, 22, 30, 26), fill=A.hex_rgba(P["ink"]))
+    # bandana head: wrap, tail, goggles
+    d.ellipse((16, 16, 33, 32), fill=BLOOD)
+    d.chord((16, 16, 33, 32), 20, 160, fill=A.hex_rgba("#7e1c24"))
+    d.polygon([(17, 20), (11, 16), (16, 24)], fill=BLOOD)
+    d.rounded_rectangle((25, 20, 32, 29), radius=2, fill=BONE)
+    d.rectangle((28, 22, 30, 27), fill=INK)
 
-    return _outline_shape(img, 3)
+    img = _outline(img, 3)
+    ImageDraw.Draw(img).arc((18, 18, 27, 27), 200, 250, fill=A.hex_rgba(P["white"], 180), width=2)
+    return img
 
 
-def make_bullet() -> Image.Image:
-    """Player tracer: bone tip, rust body."""
-    w, h = 18, 6
-    img = A.new_layer((w, h))
+def make_skitter() -> Image.Image:
+    """Skitter: low four-legged scavenger, 44x32, faces +X."""
+    W, H = 44, 32
+    img = A.new_layer((W, H))
     d = ImageDraw.Draw(img)
-    d.rectangle((1, 1, 13, 4), fill=A.hex_rgba(P["rust"]))
-    d.polygon([(12, 1), (17, 2), (17, 3), (12, 4)], fill=A.hex_rgba(P["bone"]))
-    return _outline_shape(img, 1)
 
+    # legs splayed (drawn first so the body overlaps their roots)
+    for ly in (8, 24):
+        for lx in (13, 28):
+            ty = ly - 4 if ly < 16 else ly + 4
+            d.line((lx, ly, lx - 5, ty), fill=INK, width=5)
+            d.line((lx, ly, lx - 5, ty), fill=STEEL_D, width=2)
+
+    # segmented chitin body
+    d.ellipse((8, 8, 34, 24), fill=A.hex_rgba(P["sand_dark"]))
+    _shade(d, (8, 8, 34, 24), RUST_D)
+    d.arc((13, 11, 25, 21), 200, 340, fill=RUST, width=3)
+    d.arc((20, 11, 30, 21), 200, 340, fill=RUST, width=3)
+
+    # head with mandibles + eyes
+    d.ellipse((28, 10, 40, 22), fill=BONE)
+    d.polygon([(38, 12), (44, 9), (40, 15)], fill=STEEL)
+    d.polygon([(38, 20), (44, 23), (40, 17)], fill=STEEL)
+    d.ellipse((33, 12, 37, 16), fill=BLOOD)
+    d.ellipse((33, 17, 37, 21), fill=BLOOD)
+
+    return _outline(img, 3)
+
+
+def make_warden() -> Image.Image:
+    """WARDEN boss: hulking armored raider with a minigun. 96x96."""
+    S = 96
+    img = A.new_layer((S, S))
+    d = ImageDraw.Draw(img)
+
+    # huge blood pauldrons with spikes
+    for cy, s in ((20, 1), (76, -1)):
+        d.ellipse((14, cy - 16, 50, cy + 16), fill=BLOOD)
+        d.chord((14, cy - 16, 50, cy + 16), 30, 210, fill=A.hex_rgba("#7e1c24"))
+        for k in range(3):
+            bx = 18 + k * 10
+            d.polygon([(bx, cy - 4 * s), (bx + 7, cy), (bx, cy + 4 * s), (bx - 4, cy)], fill=INK)
+
+    # armored torso
+    d.ellipse((22, 14, 70, 82), fill=STEEL_D)
+    _shade(d, (22, 14, 70, 82), A.hex_rgba("#222a30"))
+    # chest plate + vault mark
+    d.rounded_rectangle((36, 32, 60, 64), radius=6, fill=STEEL)
+    d.ellipse((42, 38, 54, 50), fill=RUST_D)
+    d.ellipse((45, 41, 51, 47), fill=BLOOD)
+    for (rx, ry) in ((38, 35), (57, 35), (38, 60), (57, 60)):
+        d.ellipse((rx, ry, rx + 3, ry + 3), fill=INK)
+
+    # hands + minigun (three barrels + housing)
+    d.ellipse((62, 22, 80, 38), fill=BONE)
+    d.ellipse((62, 58, 80, 74), fill=BONE)
+    d.rounded_rectangle((68, 32, 88, 64), radius=4, fill=STEEL)
+    d.rectangle((70, 36, 86, 40), fill=INK)
+    d.rectangle((70, 46, 86, 50), fill=INK)
+    d.rectangle((70, 56, 86, 60), fill=INK)
+    d.rectangle((86, 34, 95, 62), fill=INK)
+
+    # skull-ish helmet with visor slit + cyan optic
+    d.ellipse((32, 32, 62, 64), fill=BONE)
+    d.chord((32, 32, 62, 64), 20, 160, fill=SAND)
+    d.rounded_rectangle((50, 42, 62, 54), radius=3, fill=INK)
+    d.rectangle((53, 45, 60, 48), fill=BLOOD)
+    d.rectangle((38, 38, 46, 42), fill=CYAN)
+    d.rectangle((38, 54, 46, 58), fill=CYAN)
+
+    return _outline(img, 4)
+
+
+def make_white(im: Image.Image) -> Image.Image:
+    """White silhouette (same alpha) for the hit-flash overlay."""
+    r, g, b, a = im.split()
+    w = Image.new("L", im.size, 255)
+    return Image.merge("RGBA", (w, w, w, a))
+
+
+# --- environment ----------------------------------------------------------
 
 def make_wall_tile() -> Image.Image:
-    """64x64 tileable rust-plate tile for arena walls."""
+    """64x64 tileable rust-plate tile: plate seams, bevels, bolts."""
     S = 64
     rng = random.Random(7)
-    img = Image.new("RGBA", (S, S), A.hex_rgba(P["rust_dark"]))
+    img = Image.new("RGBA", (S, S), RUST_D)
     d = ImageDraw.Draw(img)
-    # plate seams on a 32px grid, wrapped
+    for py in (0, 32):
+        for px in (0, 32):
+            d.line((px + 3, py + 4, px + 29, py + 4), fill=RUST, width=2)
+            d.line((px + 3, py + 4, px + 3, py + 29), fill=RUST, width=2)
+            d.line((px + 6, py + 28, px + 28, py + 28), fill=A.hex_rgba("#4a1c12"), width=2)
+            for (bx, by) in ((px + 24, py + 24), (px + 8, py + 8)):
+                d.ellipse((bx, by, bx + 4, by + 4), fill=INK)
     for v in (0, 32):
-        d.line((0, v, S, v), fill=A.hex_rgba(P["ink"]), width=3)
-        d.line((v, 0, v, S), fill=A.hex_rgba(P["ink"]), width=3)
-    # bevel highlight top-left of each plate
-    for py in (0, 32):
-        for px in (0, 32):
-            d.line((px + 4, py + 5, px + 28, py + 5), fill=A.hex_rgba(P["rust"]), width=3)
-            d.line((px + 4, py + 5, px + 4, py + 28), fill=A.hex_rgba(P["rust"]), width=3)
-    # rivets
-    for py in (0, 32):
-        for px in (0, 32):
-            d.ellipse((px + 24, py + 24, px + 30, py + 30), fill=A.hex_rgba(P["ink"]))
-            d.ellipse((px + 25, py + 25, px + 27, py + 26), fill=A.hex_rgba(P["steel"]))
-    # scratches (kept inside the tile so it stays seamless)
-    for _ in range(3):
-        x, y = rng.randint(8, 48), rng.randint(8, 48)
-        d.line((x, y, x + rng.randint(4, 9), y + rng.randint(-2, 2)), fill=A.hex_rgba(P["ink"]), width=2)
+        d.line((0, v, S, v), fill=INK, width=3)
+        d.line((v, 0, v, S), fill=INK, width=3)
+    for _ in range(4):
+        x, y = rng.randint(8, 46), rng.randint(8, 46)
+        d.line((x, y, x + rng.randint(4, 9), y + rng.randint(-2, 2)), fill=INK, width=2)
     return img
 
 
 def make_floor_tile() -> Image.Image:
-    """64x64 tileable desert floor: sand with speckle, pebbles, hairline cracks."""
+    """64x64 tileable desert floor. Drawn on RGB: PIL does not alpha-blend, so
+    semi-transparent fills on RGBA would punch holes instead of tinting."""
     S = 64
     rng = random.Random(11)
-    img = Image.new("RGBA", (S, S), A.hex_rgba(P["sand"]))
+    base = A.hex_rgba("#c9a66b")[:3]
+    img = Image.new("RGB", (S, S), base)
     d = ImageDraw.Draw(img)
-    # speckle, wrapped so tiles repeat cleanly
-    for _ in range(26):
+    light = A.hex_rgba("#cfae76")[:3]
+    dark = A.hex_rgba("#b3945c")[:3]
+    darker = A.hex_rgba("#8f7245")[:3]
+    lite_speck = A.hex_rgba("#d8bd85")[:3]
+    # subtle large patches (wrapped), solid blended tones
+    for _ in range(4):
         x, y = rng.uniform(0, S), rng.uniform(0, S)
-        r = rng.uniform(0.8, 1.8)
-        col = P["sand_dark"] if rng.random() < 0.7 else "#d8bd85"
+        r = rng.uniform(7, 12)
         for ox in (-S, 0, S):
             for oy in (-S, 0, S):
-                d.ellipse((x + ox - r, y + oy - r, x + ox + r, y + oy + r), fill=A.hex_rgba(col, 110))
-    # a couple of pebbles
-    for _ in range(2):
-        x, y = rng.uniform(10, S - 10), rng.uniform(10, S - 10)
-        r = rng.uniform(1.8, 2.8)
-        d.ellipse((x - r, y - r, x + r, y + r), fill=A.hex_rgba(P["sand_dark"]))
-        d.arc((x - r, y - r, x + r, y + r), 200, 320, fill=A.hex_rgba(P["bone"]), width=1)
-    # hairline cracks, kept away from the edges
-    for _ in range(1):
-        x, y = rng.uniform(12, 44), rng.uniform(12, 44)
-        pts = [(x, y)]
-        for _ in range(3):
-            pts.append((pts[-1][0] + rng.randint(3, 8), pts[-1][1] + rng.randint(-5, 5)))
-        d.line(pts, fill=A.hex_rgba(P["sand_dark"]), width=2)
-    return img
+                d.ellipse((x + ox - r, y + oy - r, x + ox + r, y + oy + r), fill=light)
+    # fine speckle (wrapped)
+    for _ in range(34):
+        x, y = rng.uniform(0, S), rng.uniform(0, S)
+        r = rng.uniform(0.6, 1.4)
+        col = dark if rng.random() < 0.7 else lite_speck
+        for ox in (-S, 0, S):
+            for oy in (-S, 0, S):
+                d.ellipse((x + ox - r, y + oy - r, x + ox + r, y + oy + r), fill=col)
+    # a pebble with a highlight
+    x, y = rng.uniform(12, S - 12), rng.uniform(12, S - 12)
+    r = rng.uniform(1.8, 2.4)
+    d.ellipse((x - r, y - r, x + r, y + r), fill=darker)
+    d.arc((x - r, y - r, x + r, y + r), 200, 320, fill=A.hex_rgba("#dcc38d")[:3], width=1)
+    return img.convert("RGBA")
+
+
+def make_prop_barrel() -> Image.Image:
+    img = A.new_layer((36, 36))
+    d = ImageDraw.Draw(img)
+    d.ellipse((4, 4, 32, 32), fill=RUST)
+    d.chord((4, 4, 32, 32), 20, 160, fill=RUST_D)
+    d.ellipse((9, 9, 27, 27), outline=INK, width=3)
+    d.ellipse((14, 14, 22, 22), fill=A.hex_rgba("#8a3520"))
+    d.ellipse((17, 17, 19, 19), fill=CYAN)
+    return _outline(img, 3)
+
+
+def make_prop_crate() -> Image.Image:
+    img = A.new_layer((50, 50))
+    d = ImageDraw.Draw(img)
+    d.rectangle((4, 4, 46, 46), fill=SAND)
+    d.chord((4, 4, 46, 46), 20, 160, fill=A.hex_rgba(P["sand_dark"]))
+    d.line((8, 8, 42, 42), fill=RUST_D, width=5)
+    d.line((42, 8, 8, 42), fill=RUST_D, width=5)
+    d.rectangle((8, 8, 42, 42), outline=INK, width=3)
+    d.ellipse((10, 10, 15, 15), fill=INK)
+    d.ellipse((35, 35, 40, 40), fill=INK)
+    return _outline(img, 3)
+
+
+def make_prop_rock() -> Image.Image:
+    img = A.new_layer((46, 38))
+    d = ImageDraw.Draw(img)
+    d.polygon([(4, 26), (12, 10), (26, 6), (40, 14), (42, 28), (26, 34), (10, 33)], fill=SAND)
+    d.polygon([(12, 10), (26, 6), (40, 14), (28, 18), (14, 18)], fill=A.hex_rgba("#d8bd85"))
+    d.polygon([(10, 33), (26, 34), (42, 28), (30, 24), (16, 26)], fill=A.hex_rgba(P["sand_dark"]))
+    d.line((18, 14, 24, 22), fill=A.hex_rgba(P["sand_dark"]), width=2)
+    return _outline(img, 3)
+
+
+def make_prop_bones() -> Image.Image:
+    img = A.new_layer((46, 30))
+    d = ImageDraw.Draw(img)
+    d.ellipse((4, 8, 20, 24), fill=BONE)
+    d.rectangle((9, 18, 15, 24), fill=SAND)
+    d.ellipse((8, 12, 11, 15), fill=INK)
+    d.ellipse((14, 12, 17, 15), fill=INK)
+    for i in range(3):
+        x = 24 + i * 6
+        d.arc((x, 8 + i, x + 12, 24 - i), 250, 80, fill=BONE, width=3)
+    return _outline(img, 2)
+
+
+def make_prop_sign() -> Image.Image:
+    img = A.new_layer((44, 52))
+    d = ImageDraw.Draw(img)
+    d.rectangle((20, 22, 25, 50), fill=RUST_D)
+    d.polygon([(4, 6), (36, 6), (42, 15), (36, 24), (4, 24)], fill=BONE)
+    d.chord((4, 6, 36, 24), 20, 160, fill=SAND)
+    d.line((10, 12, 28, 12), fill=INK, width=2)
+    d.line((10, 18, 22, 18), fill=INK, width=2)
+    return _outline(img, 3)
+
+
+def make_prop_vendor() -> Image.Image:
+    """Vending machine (64x84): cyan screen, stocked rows."""
+    img = A.new_layer((64, 84))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((4, 4, 60, 80), radius=4, fill=STEEL_D)
+    d.rectangle((8, 8, 56, 30), fill=INK)
+    d.rectangle((10, 10, 54, 28), fill=CYAN)
+    d.rectangle((12, 14, 40, 18), fill=BONE)
+    d.rectangle((12, 21, 30, 24), fill=INK)
+    for row in range(2):
+        for col in range(3):
+            x = 10 + col * 16
+            y = 38 + row * 16
+            d.rectangle((x, y, x + 12, y + 11), fill=RUST if (row + col) % 2 == 0 else SAND)
+            d.rectangle((x, y, x + 12, y + 11), outline=INK, width=2)
+    d.rectangle((10, 68, 54, 76), fill=INK)
+    return _outline(img, 3)
+
+
+def make_prop_medic() -> Image.Image:
+    """Field medic station (64x84): bone canopy, blood-red cross."""
+    img = A.new_layer((64, 84))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((4, 12, 60, 80), radius=6, fill=BONE)
+    d.chord((4, 12, 60, 80), 20, 160, fill=SAND)
+    d.rectangle((26, 26, 38, 56), fill=BLOOD)
+    d.rectangle((17, 35, 47, 47), fill=BLOOD)
+    d.rectangle((26, 26, 38, 56), outline=INK, width=2)
+    d.rectangle((17, 35, 47, 47), outline=INK, width=2)
+    d.rectangle((14, 66, 50, 76), fill=STEEL_D)
+    return _outline(img, 3)
 
 
 def make_muzzle() -> Image.Image:
-    """Muzzle flash burst, 36x24, points +X."""
     w, h = 36, 24
     img = A.new_layer((w, h))
     d = ImageDraw.Draw(img)
     cx, cy = 6, h // 2
     d.polygon([(cx, cy), (cx + 10, cy - 10), (cx + 8, cy - 3), (w - 1, cy), (cx + 8, cy + 3), (cx + 10, cy + 10)],
               fill=A.hex_rgba("#ffd35a"))
-    d.polygon([(cx + 2, cy), (cx + 10, cy - 5), (cx + 10, cy + 5)], fill=A.hex_rgba(P["bone"]))
-    return _outline_shape(img, 2)
+    d.polygon([(cx + 2, cy), (cx + 10, cy - 5), (cx + 10, cy + 5)], fill=BONE)
+    return _outline(img, 2)
 
 
 def make_dust() -> Image.Image:
     img = A.new_layer((10, 10))
-    d = ImageDraw.Draw(img)
-    d.ellipse((1, 1, 9, 9), fill=A.hex_rgba(P["bone"], 210))
+    ImageDraw.Draw(img).ellipse((1, 1, 9, 9), fill=A.hex_rgba(P["bone"], 210))
     return img
 
 
 def make_shadow() -> Image.Image:
     img = A.new_layer((48, 26))
-    d = ImageDraw.Draw(img)
-    d.ellipse((2, 2, 46, 24), fill=A.hex_rgba(P["ink"], 120))
+    ImageDraw.Draw(img).ellipse((2, 2, 46, 24), fill=A.hex_rgba(P["ink"], 120))
     return img.filter(ImageFilter.GaussianBlur(2.5))
 
 
-def make_white(im: Image.Image) -> Image.Image:
-    """White silhouette of a sprite (same alpha) for the hit-flash overlay."""
-    r, g, b, a = im.split()
-    return Image.merge("RGBA", (
-        Image.new("L", im.size, 255),
-        Image.new("L", im.size, 255),
-        Image.new("L", im.size, 255),
-        a,
-    ))
-
-
 def make_preview(items: list[tuple[str, Image.Image]]) -> Image.Image:
-    """Contact sheet at 4x for quick visual review (not shipped)."""
-    scale = 4
-    pad = 12
+    """Contact sheet at 3x for quick visual review (not shipped)."""
+    scale = 3
+    pad = 10
     w = sum(i.width for _, i in items) * scale + pad * (len(items) + 1)
     h = max(i.height for _, i in items) * scale + pad * 2
     sheet = Image.new("RGBA", (w, h), (73, 68, 62, 255))
@@ -218,32 +380,52 @@ def make_preview(items: list[tuple[str, Image.Image]]) -> Image.Image:
     return sheet
 
 
-def main() -> None:
+def build_all() -> dict[str, Image.Image]:
     sprites = {
         "sprites/player.png": make_player(),
         "sprites/raider.png": make_raider(),
-        "sprites/bullet.png": make_bullet(),
+        "sprites/skitter.png": make_skitter(),
+        "sprites/warden.png": make_warden(),
         "sprites/wall_rust.png": make_wall_tile(),
         "sprites/floor_sand.png": make_floor_tile(),
+        "sprites/prop_barrel.png": make_prop_barrel(),
+        "sprites/prop_crate.png": make_prop_crate(),
+        "sprites/prop_rock.png": make_prop_rock(),
+        "sprites/prop_bones.png": make_prop_bones(),
+        "sprites/prop_sign.png": make_prop_sign(),
+        "sprites/prop_vendor.png": make_prop_vendor(),
+        "sprites/prop_medic.png": make_prop_medic(),
         "fx/muzzle.png": make_muzzle(),
         "fx/dust.png": make_dust(),
         "fx/shadow.png": make_shadow(),
     }
-    sprites["sprites/player_white.png"] = make_white(sprites["sprites/player.png"])
-    sprites["sprites/raider_white.png"] = make_white(sprites["sprites/raider.png"])
+    for base in ("player", "raider", "skitter", "warden"):
+        sprites[f"sprites/{base}_white.png"] = make_white(sprites[f"sprites/{base}.png"])
+    return sprites
+
+
+def main() -> None:
+    sprites = build_all()
     for rel, im in sprites.items():
         A.save(im, rel)
     sheet = make_preview([
         ("player", sprites["sprites/player.png"]),
         ("raider", sprites["sprites/raider.png"]),
-        ("bullet", sprites["sprites/bullet.png"]),
-        ("muzzle", sprites["fx/muzzle.png"]),
+        ("skitter", sprites["sprites/skitter.png"]),
+        ("warden", sprites["sprites/warden.png"]),
+        ("barrel", sprites["sprites/prop_barrel.png"]),
+        ("crate", sprites["sprites/prop_crate.png"]),
+        ("rock", sprites["sprites/prop_rock.png"]),
+        ("bones", sprites["sprites/prop_bones.png"]),
+        ("sign", sprites["sprites/prop_sign.png"]),
+        ("vendor", sprites["sprites/prop_vendor.png"]),
+        ("medic", sprites["sprites/prop_medic.png"]),
         ("wall", sprites["sprites/wall_rust.png"]),
         ("floor", sprites["sprites/floor_sand.png"]),
     ])
     prev = A.ROOT / "build" / "art_preview.png"
     prev.parent.mkdir(exist_ok=True)
-    sheet.save(prev)
+    sheet.resize((sheet.width // 2, sheet.height // 2), Image.LANCZOS).save(prev)
     print("preview:", prev)
 
 

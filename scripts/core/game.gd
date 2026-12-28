@@ -2,7 +2,7 @@ extends Node
 ## Game autoload: persistent player state, data tables, save/load, input map.
 ## Scene-local logic does not live here; this is profile + rules data only.
 
-const VERSION := "0.2.0-m2"
+const VERSION := "0.3.0-m3"
 const SAVE_PATH := "user://save.json"
 const DATA_DIR := "res://data/"
 
@@ -10,6 +10,11 @@ const MAX_LEVEL := 30
 const START_HP := 100.0
 const START_SCRAP := 25
 const BACKPACK_MAX := 12
+const MAX_POTIONS := 5
+const START_POTIONS := 2
+const POTION_COST := 30
+const POTION_HEAL := 0.5      # fraction of max hp
+const DEATH_TAX := 0.15       # fraction of scrap lost on death
 
 var state: Dictionary = {}
 var tables: Dictionary = {}   # name -> parsed JSON (rarities, weapons, ...)
@@ -41,6 +46,7 @@ func _register_input() -> void:
 	_action("dash", [_key(KEY_SPACE), _joy(JOY_BUTTON_B)])
 	_action("swap_weapon", [_key(KEY_Q), _joy(JOY_BUTTON_Y)])
 	_action("interact", [_key(KEY_E), _joy(JOY_BUTTON_A)])
+	_action("potion", [_key(KEY_H), _joy(JOY_BUTTON_DPAD_UP)])
 	_action("pause", [_key(KEY_ESCAPE), _joy(JOY_BUTTON_START)])
 	_action("debug_toggle", [_key(KEY_F3)])
 
@@ -122,6 +128,8 @@ func new_state() -> Dictionary:
 		"weapons": [WeaponGen.starter()],   # equipped slots, max 2
 		"backpack": [],       # [{...item}], max BACKPACK_MAX
 		"equipped_slot": 0,
+		"potions": START_POTIONS,
+		"zones_cleared": 0,
 		"stats": {"kills": 0, "runs": 0, "extractions": 0},
 	}
 
@@ -341,3 +349,35 @@ func buy_skill(id: String) -> bool:
 	state["skill_points"] = int(state["skill_points"]) - 1
 	Events.skill_bought.emit(id)
 	return true
+
+
+# --- medkits (potions) -----------------------------------------------------
+
+func potions() -> int:
+	return int(state.get("potions", 0))
+
+
+func buy_potion() -> bool:
+	if potions() >= MAX_POTIONS or int(state.get("scrap", 0)) < POTION_COST:
+		return false
+	add_scrap(-POTION_COST)
+	state["potions"] = potions() + 1
+	Events.potion_used.emit(potions())
+	return true
+
+
+func use_potion() -> bool:
+	if potions() <= 0:
+		return false
+	state["potions"] = potions() - 1
+	Events.potion_used.emit(potions())
+	return true
+
+
+## Death tax: lose a slice of scrap. Returns the amount lost.
+func death_penalty() -> int:
+	var scrap := int(state.get("scrap", 0))
+	var loss := int(floor(float(scrap) * DEATH_TAX))
+	if loss > 0:
+		add_scrap(-loss)
+	return loss

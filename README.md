@@ -56,26 +56,28 @@ feel-testing; the emulator is for touch input, layout and Android integration.
 ## Controls
 
     Touch    left half: move stick; right half: aim stick (fires while held)
-             DASH / RLD buttons bottom-centre, pause top-right
-    Desktop  WASD move, mouse aim, LMB fire, R reload, Space dash, E interact, Esc pause
+             SWAP / DASH / RLD / MED buttons bottom-centre, USE appears near NPCs,
+             pause top-right (PACK / SKILLS / VENDOR / MEDIC / quit)
+    Desktop  WASD move, mouse aim, LMB fire, R reload, Space dash, Q swap, H medkit,
+             E interact, Esc pause
     Dev      add `--touch` user arg to force the touch UI with the mouse on desktop
 
-## Status: M2-M4 core loop
+## Status: town hub + linear zone route (v0.3.0-m3)
 
-Title -> zone brief -> arena waves -> AREA CLEAR -> intermission (NEXT AREA /
-VENDOR / PACK / SKILLS) -> boss arena -> ZONE CLEARED -> next zone -> title.
-3 zones x 3 arenas, procedural weapons (5 types, 5 makers, 6 rarities, mods,
-elements), drops + magnet pickups, 2 equipped + 12 pack with equip/sell,
-vendor restock each intermission, XP + levels + 12-node skill tree, WARDEN
-boss with its own HP bar, JSON save on zone clear / quit.
+Title -> CINDERCLIFF (trader, medic, three zone doors) -> walk into a door ->
+arena waves -> AREA CLEAR opens the east gate -> walk through it -> next arena
+-> WARDEN boss -> back to town (zone banked, next door unlocked).
+Loot drops magnet in; 2 equipped slots + 12-slot pack; vendor + medic in town
+(also in the pause menu); 12-node skill tree; medkits; death costs 15% scrap
+and restarts the wave; JSON save on zone clear / quit.
 
-Touch: left stick move, right stick aim+fire, SWAP / DASH / RLD buttons,
-PAUSE (top right) for PACK / SKILLS / VENDOR / quit.
-Desktop: WASD + mouse, R reload, Space dash, Q swap, Esc pause.
-Dev: add `--touch` user arg to drive the touch UI with a mouse.
+Enemies: raider (ranged), skitter (melee rusher, zones 2-3), WARDEN (boss).
+Art: 48px actors with 3px ink, dedicated 96px warden, 64px props (crates,
+barrels, rocks, bones, signs), vendor + medic stations, tinted zones, wall
+drop shadows, tiled sand floor.
 
-Not yet: multiple enemy types (raider + warden only), classes/action skills,
-hub with contract board, music, element mechanics (colour only).
+Not yet: element mechanics (colour only), sentry enemy, chests, classes/action
+skills, contract board/stash, music, side-by-side weapon compare.
 
 ## Scripts
 

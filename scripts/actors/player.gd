@@ -50,6 +50,9 @@ var _stick_aim := Vector2.ZERO
 var _want_dash := false
 var _want_reload := false
 var _want_swap := false
+var _want_potion := false
+var _want_interact := false
+var interact_prompt := ""       # set by Arena when an NPC / board is in reach
 var _move_in := Vector2.ZERO
 var _aim := Vector2.RIGHT
 var _firing := false
@@ -181,6 +184,20 @@ func request_swap() -> void:
 	_want_swap = true
 
 
+func request_potion() -> void:
+	_want_potion = true
+
+
+func request_interact() -> void:
+	_want_interact = true
+
+
+func consume_interact() -> bool:
+	var v := _want_interact
+	_want_interact = false
+	return v
+
+
 # --- HUD getters -----------------------------------------------------------
 
 func is_reloading() -> bool:
@@ -210,6 +227,7 @@ func _physics_process(delta: float) -> void:
 	_update_aim()
 	_update_movement(delta)
 	_update_fire(delta)
+	_update_items()
 	_update_visuals(delta)
 
 
@@ -229,6 +247,8 @@ func _read_input() -> void:
 		_want_reload = true
 	if Input.is_action_just_pressed("swap_weapon"):
 		_want_swap = true
+	if Input.is_action_just_pressed("potion"):
+		_want_potion = true
 
 
 func _update_aim() -> void:
@@ -293,6 +313,20 @@ func _update_fire(delta: float) -> void:
 			_shoot()
 		else:
 			_start_reload()
+
+
+func _update_items() -> void:
+	if not _want_potion:
+		return
+	_want_potion = false
+	if hp >= max_hp - 0.5:
+		return
+	if Game.use_potion():
+		var healed := minf(max_hp - hp, max_hp * Game.POTION_HEAL)
+		hp += healed
+		_flash = 1.0
+		Events.damage_number_requested.emit(global_position + Vector2(0, -34), healed, false, &"heal")
+		Audio.play("reload_done", -4.0, 0.85)
 
 
 func _start_reload() -> void:

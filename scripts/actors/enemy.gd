@@ -11,8 +11,16 @@ const INK := Color("14110f")
 const BONE := Color("e8dcc0")
 const BLOOD := Color("c8323c")
 
-const SPRITE_TEX := preload("res://assets/art/sprites/raider.png")
-const SPRITE_WHITE_TEX := preload("res://assets/art/sprites/raider_white.png")
+const SPRITES := {
+	"raider": preload("res://assets/art/sprites/raider.png"),
+	"skitter": preload("res://assets/art/sprites/skitter.png"),
+	"warden": preload("res://assets/art/sprites/warden.png"),
+}
+const SPRITES_WHITE := {
+	"raider": preload("res://assets/art/sprites/raider_white.png"),
+	"skitter": preload("res://assets/art/sprites/skitter_white.png"),
+	"warden": preload("res://assets/art/sprites/warden_white.png"),
+}
 const SHADOW_TEX := preload("res://assets/art/fx/shadow.png")
 
 var arena: Node = null
@@ -35,6 +43,7 @@ var pellets := 1
 var xp_gain := 12
 var scrap_gain := 3
 var is_boss := false
+var is_melee := false
 var _base_scale := 1.0
 
 var _sprite: Sprite2D
@@ -50,6 +59,7 @@ var _knock := Vector2.ZERO
 var _detour_t := 0.0
 var _detour_dir := Vector2.ZERO
 var _stuck_t := 0.0
+var _melee_cd := 0.6
 var _show_hp_t := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -58,7 +68,8 @@ func configure(p_stats: Dictionary, wave: int, p_kind: String = "raider") -> voi
 	stats = p_stats
 	kind = p_kind
 	is_boss = p_kind == "warden"
-	_base_scale = 1.9 if is_boss else 1.0
+	is_melee = bool(stats.get("melee", false))
+	_base_scale = 1.0
 	var scale_hp := (1.0 + 0.12 * float(wave - 1)) if not is_boss else 1.0
 	var scale_dmg := (1.0 + 0.06 * float(wave - 1)) if not is_boss else 1.0
 	max_hp = float(stats.get("hp", 40.0)) * scale_hp
@@ -88,7 +99,7 @@ func _ready() -> void:
 
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = 15.0
+	circle.radius = 26.0 if is_boss else (12.0 if kind == "skitter" else 15.0)
 	shape.shape = circle
 	add_child(shape)
 
@@ -98,19 +109,17 @@ func _ready() -> void:
 	add_child(_shadow)
 
 	_sprite = Sprite2D.new()
-	_sprite.texture = SPRITE_TEX
+	_sprite.texture = SPRITES.get(kind, SPRITES["raider"])
 	add_child(_sprite)
 
 	# Hit flash = baked white silhouette overlay (no shader; see player.gd).
 	_flash_sprite = Sprite2D.new()
-	_flash_sprite.texture = SPRITE_WHITE_TEX
+	_flash_sprite.texture = SPRITES_WHITE.get(kind, SPRITES_WHITE["raider"])
 	_flash_sprite.visible = false
 	add_child(_flash_sprite)
 
 	# spawn pop
 	scale = Vector2(0.6, 0.6) * _base_scale
-	if is_boss:
-		_sprite.modulate = Color(1.0, 0.78, 0.72)
 	var tw := create_tween()
 	tw.tween_property(self, "scale", Vector2.ONE * _base_scale, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -149,6 +158,8 @@ func _physics_process(delta: float) -> void:
 	if _detour_t > 0.0:
 		_detour_t -= delta
 		desired = (_detour_dir + dir * 0.35).normalized() * speed
+	elif is_melee:
+		desired = dir * speed
 	elif dist > preferred_range + 30.0:
 		desired = dir * speed
 	elif dist < preferred_range - 60.0:
@@ -169,6 +180,15 @@ func _physics_process(delta: float) -> void:
 				_detour_dir = side * (-1.0 if _rng.randf() < 0.5 else 1.0)
 		else:
 			_stuck_t = 0.0
+
+	# --- melee rushers bite on contact instead of shooting
+	if is_melee:
+		_melee_cd -= delta
+		if dist < 50.0 and _melee_cd <= 0.0 and target.has_method("take_damage"):
+			_melee_cd = 0.75
+			target.take_damage(damage, global_position, false)
+			Audio.play("hit", -9.0, 0.8)
+		return
 
 	# --- shooting
 	_fire_cd -= delta
@@ -233,8 +253,8 @@ func _die() -> void:
 func _draw() -> void:
 	if _show_hp_t <= 0.0 or hp <= 0.0:
 		return
-	var w := 46.0
-	var r := Rect2(-w * 0.5, -36.0, w, 7.0)
+	var w := 84.0 if is_boss else 46.0
+	var r := Rect2(-w * 0.5, -70.0 if is_boss else -36.0, w, 7.0)
 	draw_rect(r.grow(2.0), INK)
 	draw_rect(r, Color("2a221c"))
 	var frac := clampf(hp / max_hp, 0.0, 1.0)

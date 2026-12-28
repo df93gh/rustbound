@@ -46,11 +46,17 @@ M1 notes / gotchas found while building it:
 
 ## M3 - Zone run
 
-- [x] Arena chain per zone, wave spawner, clear -> intermission -> next area gate
+- [x] Arena chain per zone, wave spawner, clear -> **walk through the exit gate** into the next arena
+- [x] CINDERCLIFF town hub: trader + medic NPCs (interact / USE button), 3 zone doors
+      on the right wall (unlock as zones are cleared), decorative props, walk-through travel
+- [x] Skitter (fast melee rusher) mixed into zones 2-3; raider + warden sprites redrawn,
+      dedicated 96px warden sprite
 - [x] 3 zones x 3 arenas with their own floor/wall tint, layouts, wave counts, story lines
 - [x] Boss arena: WARDEN (1.9x raider, 5-pellet fan, own HP bar) on the last arena of each zone
-- [ ] More enemy types (still raider + warden only; skitter/sentry not built)
+- [x] Medkits: buy at the medic, use mid-fight (H / MED button), heal 50% max HP
+- [x] Death penalty: lose 15% scrap and the current wave restarts from the top
 - [ ] Chests / Vault Gate bonus roll (boss drop covers this for now)
+- [ ] Sentry enemy (still raider / skitter / warden)
 
 ## M4 - RPG layer
 
@@ -59,7 +65,7 @@ M1 notes / gotchas found while building it:
 - [x] Skill / pack / vendor menu (one tabbed screen, opened from pause or intermission)
 - [x] Save/load JSON (user://save.json) - saved on zone clear and quit
 - [ ] 3 playable classes with action skills
-- [ ] Hub with contract board + stash (vendor is between arenas for now)
+- [x] Town hub with vendor + medic + zone doors (contract board + stash still skipped)
 - [ ] Music (SFX pass done)
 
 ## M5 - Ship

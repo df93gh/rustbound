@@ -67,7 +67,7 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
 	root.add_child(tabs)
-	for entry in [["pack", "PACK"], ["skills", "SKILLS"], ["vendor", "VENDOR"]]:
+	for entry in [["pack", "PACK"], ["skills", "SKILLS"], ["vendor", "VENDOR"], ["medic", "MEDIC"]]:
 		var b := _button(entry[1], 17, RUST, BONE)
 		b.custom_minimum_size = Vector2(150, 38)
 		b.pressed.connect(_set_tab.bind(entry[0]))
@@ -159,6 +159,8 @@ func _rebuild() -> void:
 			_build_skills()
 		"vendor":
 			_build_vendor()
+		"medic":
+			_build_medic()
 
 
 func _set_tab(t: String) -> void:
@@ -363,6 +365,39 @@ func _skill_name(id: String) -> String:
 func _buy_skill(id: String) -> void:
 	if Game.buy_skill(id):
 		Audio.play("reload_done", -6.0, 1.1)
+		changed.emit()
+	_rebuild()
+
+
+# --- MEDIC -----------------------------------------------------------------
+
+func _build_medic() -> void:
+	var scrap := int(Game.state.get("scrap", 0))
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 10)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_child(left)
+	left.add_child(_label("FIELD MEDIC", 20, RUST.lightened(0.25), FONT_DISPLAY))
+	left.add_child(_label("MEDKITS   %d / %d" % [Game.potions(), Game.MAX_POTIONS], 18, GOLD, FONT_UI))
+	left.add_child(_label("A medkit patches 50%% of max HP. Use it mid-fight with the MED button (or H).", 15, SAND, FONT_BODY, 420))
+	var full := Game.potions() >= Game.MAX_POTIONS
+	var poor := scrap < Game.POTION_COST
+	var b := _button("BUY MEDKIT   %d scrap" % Game.POTION_COST, 20, RUST, BONE)
+	b.custom_minimum_size = Vector2(320, 56)
+	b.disabled = full or poor
+	if full:
+		b.text = "MEDKITS FULL"
+	elif poor:
+		b.text = "NEED %d SCRAP" % Game.POTION_COST
+	else:
+		b.pressed.connect(_buy_medic)
+	left.add_child(b)
+	left.add_child(_label("Deaths cost %d%% of your scrap and restart the wave." % roundi(Game.DEATH_TAX * 100.0), 14, SAND, FONT_BODY, 420))
+
+
+func _buy_medic() -> void:
+	if Game.buy_potion():
+		Audio.play("reload_done", -6.0, 1.0)
 		changed.emit()
 	_rebuild()
 

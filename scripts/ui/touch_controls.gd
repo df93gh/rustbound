@@ -12,6 +12,7 @@ const SAND := Color("c9a66b")
 const RUST := Color("b4462c")
 const RUST_DARK := Color("6e2a1c")
 const CYAN := Color("3fd0d4")
+const GOLD := Color("ffd35a")
 const FONT_UI := preload("res://assets/fonts/NotoSans-Bold.ttf")
 
 const STICK_R := 96.0
@@ -103,6 +104,8 @@ func _button_centers() -> Dictionary:
 		"swap": Vector2(size.x * 0.5 - 186.0, size.y - 84.0),
 		"dash": Vector2(size.x * 0.5 - 62.0, size.y - 84.0),
 		"reload": Vector2(size.x * 0.5 + 62.0, size.y - 84.0),
+		"med": Vector2(size.x * 0.5 + 186.0, size.y - 84.0),
+		"use": Vector2(size.x - 96.0, size.y - 250.0),
 	}
 
 
@@ -116,6 +119,10 @@ func _button_at(pos: Vector2) -> String:
 		return "reload"
 	if pos.distance_to(c["swap"]) <= BTN_R:
 		return "swap"
+	if pos.distance_to(c["med"]) <= BTN_R:
+		return "med"
+	if _prompt_active() and pos.distance_to(c["use"]) <= 50.0:
+		return "use"
 	return ""
 
 
@@ -173,6 +180,12 @@ func _activate(name: String) -> void:
 		"swap":
 			if player != null and is_instance_valid(player):
 				player.request_swap()
+		"med":
+			if player != null and is_instance_valid(player):
+				player.request_potion()
+		"use":
+			if player != null and is_instance_valid(player):
+				player.request_interact()
 
 
 # --- drawing ---------------------------------------------------------------
@@ -204,6 +217,15 @@ func _draw() -> void:
 		dash_ratio if dash_ratio < 0.999 else -1.0)
 	_draw_button(c["reload"], "RLD", RUST_DARK if reloading else RUST,
 		reload_ratio if reloading else -1.0)
+	var meds := Game.potions()
+	_draw_button(c["med"], "MED %d" % meds, RUST if meds > 0 else Color("3a332d"), -1.0)
+	if _prompt_active():
+		var u: Vector2 = c["use"]
+		draw_circle(u, 44.0, INK)
+		draw_circle(u, 40.0, GOLD)
+		var lbl := "USE"
+		var tw := FONT_UI.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		draw_string(FONT_UI, u + Vector2(-tw * 0.5, 6.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, INK)
 
 	# pause: inked square with two bars
 	var p: Vector2 = c["pause"]
@@ -220,6 +242,10 @@ func _draw_stick(center: Vector2, vec: Vector2, alpha: float) -> void:
 	var knob := center + vec * STICK_R
 	draw_circle(knob, KNOB_R, Color(INK, 0.90 * alpha))
 	draw_circle(knob, KNOB_R - 4.0, Color(BONE, 0.85 * alpha))
+
+
+func _prompt_active() -> bool:
+	return player != null and is_instance_valid(player) and str(player.interact_prompt) != ""
 
 
 func _draw_button(center: Vector2, label: String, fill: Color, progress: float) -> void:

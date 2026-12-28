@@ -1,13 +1,12 @@
 extends Control
-## App entry. Flow: Title -> zone brief -> arena -> arena cleared ->
-## intermission (next area / vendor / pack / skills) -> ... -> zone cleared ->
-## next zone -> title. Pause overlay sits on top during a run.
+## App entry. Flow: Title -> CINDERCLIFF hub (trader, medic, three zone doors)
+## -> zone arenas walked through via exit gates -> boss -> back to town.
+## Rooms are loaded by walking into doors/gates (Events.world_exit), not menus.
 ## Main is PROCESS_MODE_ALWAYS; world/HUD/touch are explicitly PAUSABLE.
 ## All screen-space UI lives under _ui (CanvasLayer 5): canvas layer 0 is
 ## moved by the arena camera.
 
-enum Screen { TITLE, RUN, INTERMISSION, ZONE_DONE }
-
+enum Screen { TITLE, TOWN, RUN }
 
 const INK := Color("14110f")
 const BONE := Color("e8dcc0")
@@ -113,12 +112,13 @@ func _show_title() -> void:
 
 	box.add_child(_spacer(14))
 	var st := Game.state
-	box.add_child(_label("RUSTER  LV %d   SCRAP %d   KILLS %d" % [
-		int(st.get("level", 1)), int(st.get("scrap", 0)), int(st.get("stats", {}).get("kills", 0))], 16, GOLD, FONT_UI))
-	var hint := ("Left stick move  /  right stick aim + fire  /  DASH, RLD, SWAP\nPAUSE (top right) for PACK, SKILLS, VENDOR" if _touch_mode
-		else "WASD move  /  mouse aim  /  LMB fire  /  R reload  /  SPACE dash  /  Q swap  /  ESC pause for PACK, SKILLS, VENDOR")
+	box.add_child(_label("RUSTER  LV %d   SCRAP %d   KILLS %d   ZONES %d/3" % [
+		int(st.get("level", 1)), int(st.get("scrap", 0)),
+		int(st.get("stats", {}).get("kills", 0)), int(st.get("zones_cleared", 0))], 16, GOLD, FONT_UI))
+	var hint := ("Sticks to move and shoot  /  DASH, RLD, SWAP, MED  /  walk into gates\nPAUSE (top right) for PACK, SKILLS, VENDOR, MEDIC" if _touch_mode
+		else "WASD + mouse  /  R reload  /  SPACE dash  /  Q swap  /  H medkit  /  E use  /  ESC pause")
 	box.add_child(_label(hint, 14, SAND, FONT_UI))
-	box.add_child(_label("v%s  -  loot, levels, vendors, 3 zones" % Game.VERSION, 12, Color("6a5f52"), FONT_UI))
+	box.add_child(_label("v%s  -  town hub, 3 zones, loot, skills" % Game.VERSION, 12, Color("6a5f52"), FONT_UI))
 
 
 func _clear_title() -> void:
@@ -159,33 +159,44 @@ func _start_run() -> void:
 	Events.skill_bought.connect(_on_skill_bought)
 	Events.item_equipped.connect(_on_item_equipped)
 	Events.weapon_swapped.connect(_on_weapon_swapped)
+	Events.world_exit.connect(_on_world_exit)
+	Events.npc_interact.connect(_on_npc_interact)
 
-	if _zones.is_empty():
-		push_warning("no zones loaded")
-		return
-	_begin_zone(0)
+	_enter_town(-1)
 
 
-func _begin_zone(idx: int) -> void:
-	_zone_idx = clampi(idx, 0, _zones.size() - 1)
+func _enter_town(cleared_zone: int) -> void:
+	_screen = Screen.TOWN
+	_zone_idx = 0
+	_arena_idx = 0
+	_zone = {}
+	# the trader restocks every time you walk into Cindercliff
+	Game.restock_shop(1 + 3 * int(Game.state.get("zones_cleared", 0)))
+	_load_room(true, 0, 0)
+	if cleared_zone >= 0 and cleared_zone < _zones.size():
+		_hud.show_banner(str(_zones[cleared_zone].get("outro", "ZONE CLEARED")), GOLD, 2.6)
+
+
+func _enter_zone(zi: int) -> void:
+	_zone_idx = clampi(zi, 0, _zones.size() - 1)
 	_zone = _zones[_zone_idx]
 	_arena_idx = 0
-	var lines := PackedStringArray()
-	for l in _zone.get("brief", []):
-		lines.append(str(l))
-	_screen = Screen.INTERMISSION
-	_show_overlay(str(_zone.get("name", "ZONE")), "\n".join(lines), [["DEPLOY", _begin_arena]], true, "brief")
+	_screen = Screen.RUN
+	_load_room(false, _zone_idx, 0)
 
 
-func _begin_arena() -> void:
+func _load_room(town: bool, zone_idx: int, arena_idx: int) -> void:
 	_clear_overlay()
 	_clear_menu()
-	_screen = Screen.RUN
 	if _world != null and is_instance_valid(_world):
 		_world.queue_free()
 	_world = ARENA_SCRIPT.new()
 	_world.process_mode = Node.PROCESS_MODE_PAUSABLE
-	_world.configure(_zone, _arena_idx)
+	if town:
+		_world.configure_town()
+	else:
+		_world.configure(_zones[zone_idx], arena_idx)
+		_zone = _zones[zone_idx]
 	add_child(_world)
 	if _hud != null:
 		_hud.player = _world.player
@@ -196,64 +207,46 @@ func _begin_arena() -> void:
 	_world.begin()
 
 
-func _on_arena_cleared(arena_index: int) -> void:
-	if _screen != Screen.RUN:
-		return
-	var arenas: Array = _zone.get("arenas", [])
-	if _arena_idx >= arenas.size() - 1:
-		_zone_done()
-	else:
-		Game.restock_shop(int(_zone.get("level", 1)))
-		_intermission()
+func _on_world_exit(kind: String, value: int) -> void:
+	if kind == "zone":
+		_enter_zone(value)
+	elif kind == "arena":
+		var arenas: Array = _zone.get("arenas", [])
+		if _arena_idx < arenas.size() - 1:
+			_arena_idx += 1
+			_load_room(false, _zone_idx, _arena_idx)
+		else:
+			# zone finished: bank progress, save, walk back into town
+			Game.state["zones_cleared"] = maxi(int(Game.state.get("zones_cleared", 0)), _zone_idx + 1)
+			Game.save_game()
+			_enter_town(_zone_idx)
 
 
-func _intermission() -> void:
-	_screen = Screen.INTERMISSION
-	var arenas: Array = _zone.get("arenas", [])
-	var next_def: Dictionary = arenas[_arena_idx + 1]
-	var radio: Array = _zone.get("radio", [])
-	var line := str(radio[_arena_idx]) if _arena_idx < radio.size() else ""
-	var sub := "NEXT:  %s\n%s" % [str(next_def.get("name", "?")), line]
-	_show_overlay("AREA CLEAR", sub, [
-		["NEXT AREA", _next_area],
-		["VENDOR", _open_vendor],
-		["PACK", _open_pack],
-		["SKILLS", _open_skills],
-	], false, "intermission")
+func _on_npc_interact(kind: String) -> void:
+	if kind == "vendor":
+		_open_menu("vendor")
+	elif kind == "medic":
+		_open_menu("medic")
 
 
-func _next_area() -> void:
-	_arena_idx += 1
-	_begin_arena()
-
-
-func _zone_done() -> void:
-	_screen = Screen.ZONE_DONE
-	Game.save_game()
-	var last := _zone_idx >= _zones.size() - 1
-	var buttons: Array = []
-	if not last:
-		buttons.append(["NEXT ZONE", _next_zone])
-		buttons.append(["VENDOR", _open_vendor])
-		buttons.append(["PACK", _open_pack])
-		buttons.append(["SKILLS", _open_skills])
-	buttons.append(["RETURN TO TITLE", _quit_to_title])
-	_show_overlay("ZONE CLEARED", str(_zone.get("outro", "")), buttons, false, "zone_done")
-
-
-func _next_zone() -> void:
-	_begin_zone(_zone_idx + 1)
+func _on_arena_cleared(_arena_index: int) -> void:
+	# exit gate opens in Arena; nothing else to do here
+	pass
 
 
 # --- events ----------------------------------------------------------------
 
 func _on_player_died() -> void:
 	if _screen == Screen.RUN and not _paused:
-		_show_overlay("DOWN", "respawning...", [], false, "down")
+		var loss := 0
+		if _world != null and is_instance_valid(_world):
+			loss = _world.last_death_loss
+		var sub := "respawning..." if loss <= 0 else "lost %d scrap  -  wave restarts" % loss
+		_show_overlay("DOWN", sub, [], false, "down")
 
 
 func _on_player_respawned() -> void:
-	if _screen == Screen.RUN and not _paused:
+	if not _paused:
 		_clear_overlay()
 
 
@@ -279,7 +272,7 @@ func _refresh_player() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and _screen == Screen.RUN and _menu == null:
+	if event.is_action_pressed("pause") and _screen != Screen.TITLE and _menu == null:
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept") and _screen == Screen.TITLE:
@@ -290,7 +283,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- pause / overlays ------------------------------------------------------
 
 func _toggle_pause() -> void:
-	if _screen != Screen.RUN:
+	if _screen == Screen.TITLE:
 		return
 	_paused = not _paused
 	get_tree().paused = _paused
@@ -306,6 +299,7 @@ func _show_pause_overlay() -> void:
 		["PACK", _open_pack],
 		["SKILLS", _open_skills],
 		["VENDOR", _open_vendor],
+		["MEDIC", _open_medic],
 		["QUIT TO TITLE", _quit_to_title],
 	], false, "pause")
 
@@ -315,8 +309,6 @@ func _show_pause_overlay() -> void:
 func _show_overlay(title_text: String, sub_text: String, buttons: Array, big_title: bool = false, kind: String = "") -> void:
 	_clear_overlay()
 	_overlay_kind = kind
-	# TouchControls handles raw touches in _input and marks them handled; if it
-	# stays enabled under an overlay, overlay buttons never receive taps.
 	if _touch != null and is_instance_valid(_touch):
 		_touch.enabled = false
 		_touch.reset_sticks()
@@ -347,10 +339,10 @@ func _show_overlay(title_text: String, sub_text: String, buttons: Array, big_tit
 		if buttons.size() > 2:
 			var col := VBoxContainer.new()
 			col.alignment = BoxContainer.ALIGNMENT_CENTER
-			col.add_theme_constant_override("separation", 10)
+			col.add_theme_constant_override("separation", 8)
 			box.add_child(col)
 			for entry in buttons:
-				col.add_child(_overlay_button(entry[0], entry[1], 240, 54))
+				col.add_child(_overlay_button(entry[0], entry[1], 250, 50))
 		else:
 			var row := HBoxContainer.new()
 			row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -365,7 +357,7 @@ func _overlay_button(text: String, cb: Callable, w: int, h: int) -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", FONT_UI)
-	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_font_size_override("font_size", 21)
 	for cname in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(cname, INK)
 	for state in ["normal", "hover", "pressed"]:
@@ -375,7 +367,7 @@ func _overlay_button(text: String, cb: Callable, w: int, h: int) -> Button:
 			sb.bg_color = Color("c85a3c")
 		sb.border_color = INK
 		sb.set_border_width_all(5)
-		sb.set_content_margin_all(10)
+		sb.set_content_margin_all(8)
 		b.add_theme_stylebox_override(state, sb)
 	b.custom_minimum_size = Vector2(w, h)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -391,12 +383,16 @@ func _clear_overlay() -> void:
 		_touch.enabled = true
 
 
-# --- menu (pack / skills / vendor) -----------------------------------------
+# --- menu (pack / skills / vendor / medic) ---------------------------------
 
 func _open_menu(tab: String) -> void:
 	if _menu != null and is_instance_valid(_menu):
 		return
 	Audio.play("ui_click", -8.0)
+	# raw touch handler (_input) runs before GUI input: gate it while a menu is up
+	if _touch != null and is_instance_valid(_touch):
+		_touch.enabled = false
+		_touch.reset_sticks()
 	_menu = MENU_SCRIPT.new()
 	_menu.tab = tab
 	_ui_root.add_child(_menu)
@@ -417,6 +413,10 @@ func _open_vendor() -> void:
 	_open_menu("vendor")
 
 
+func _open_medic() -> void:
+	_open_menu("medic")
+
+
 func _clear_menu() -> void:
 	if _menu != null and is_instance_valid(_menu):
 		_menu.queue_free()
@@ -425,17 +425,11 @@ func _clear_menu() -> void:
 
 func _on_menu_closed() -> void:
 	_clear_menu()
-	# rebuild the overlay we came from so it reflects the new state
-	match _overlay_kind:
-		"pause":
-			if _paused:
-				_show_pause_overlay()
-		"intermission":
-			_intermission()
-		"zone_done":
-			_zone_done()
-		"brief":
-			_begin_zone(_zone_idx)
+	if _overlay_kind == "pause" and _paused:
+		_show_pause_overlay()
+		return
+	if not _paused and _touch != null and is_instance_valid(_touch):
+		_touch.enabled = true
 
 
 func _quit_to_title() -> void:
@@ -447,7 +441,8 @@ func _quit_to_title() -> void:
 	for sig in [[Events.player_died, _on_player_died], [Events.player_respawned, _on_player_respawned],
 			[Events.arena_cleared, _on_arena_cleared], [Events.level_up, _on_level_up],
 			[Events.skill_bought, _on_skill_bought], [Events.item_equipped, _on_item_equipped],
-			[Events.weapon_swapped, _on_weapon_swapped]]:
+			[Events.weapon_swapped, _on_weapon_swapped], [Events.world_exit, _on_world_exit],
+			[Events.npc_interact, _on_npc_interact]]:
 		if (sig[0] as Signal).is_connected(sig[1] as Callable):
 			(sig[0] as Signal).disconnect(sig[1] as Callable)
 	for n in [_world, _hud, _touch]:

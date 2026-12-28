@@ -9,7 +9,7 @@
     "burst_gap": 0.15,
     "damage": 7.0,
     "bullet_speed": 520.0,
-    "accuracy": 0.10,
+    "accuracy": 0.1,
     "pellets": 1,
     "xp": 12,
     "scrap": 3
@@ -28,5 +28,21 @@
     "pellets": 5,
     "xp": 140,
     "scrap": 55
+  },
+  "skitter": {
+    "name": "Skitter",
+    "hp": 22.0,
+    "speed": 185.0,
+    "preferred_range": 0.0,
+    "fire_interval": 99.0,
+    "burst": 0,
+    "burst_gap": 0.2,
+    "damage": 9.0,
+    "bullet_speed": 0.0,
+    "accuracy": 0.0,
+    "pellets": 0,
+    "melee": true,
+    "xp": 8,
+    "scrap": 2
   }
 }
