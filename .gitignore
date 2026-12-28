@@ -1,0 +1,21 @@
+# Godot
+.godot/
+*.translation
+
+# Build output
+build/*
+!build/.gitkeep
+
+# Android secrets / local config
+android/*.keystore
+android/*.jks
+android/local.properties
+android/debug/
+android/release/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store

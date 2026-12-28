@@ -1,0 +1,49 @@
+# RUSTBOUND - Roadmap
+
+Milestones are shippable states, not dates. Each ends with something runnable
+on the phone or in the desktop window.
+
+## M0 - Toolchain and skeleton (now)
+
+- [x] User-space Godot 4.8, JDK 17, Android SDK cmdline-tools
+- [x] Export templates installed, debug keystore generated
+- [x] Project boots headless, exports a debug APK
+- [x] Folder structure, autoload stubs, input map
+- [x] Procedural art toolchain (sprites + placeholder icon)
+
+## M1 - Vertical slice (one arena, one fight)
+
+- [ ] Title screen -> play -> death -> respawn loop
+- [ ] Player: twin-stick move/aim, fire, reload, dash, HP, hit flash
+- [ ] One enemy type (raider, ranged) with chase/strafe/shoot AI
+- [ ] Arena walls, camera follow + shake, damage numbers
+- [ ] Touch sticks + desktop controls both working
+- [ ] Export and run on device (or emulator) at 60 fps
+
+## M2 - Loot and weapons
+
+- [ ] Weapon data model + procedural generator (type x maker x rarity x mods)
+- [ ] 5 weapon types, 5 makers, 6 rarity tiers, elements
+- [ ] Drop rolls from enemy loot tables, pickups, equip/compare
+- [ ] Loot cards + rarity frames + vending-machine sell
+
+## M3 - Zone run
+
+- [ ] 3-5 arena chain, wave spawner, room locks, forward gate
+- [ ] 3 more enemy types + boss with phases
+- [ ] Chests, Vault Gate bonus roll, extraction
+
+## M4 - RPG layer
+
+- [ ] XP, levels, skill points, 3 tracks
+- [ ] 3 playable classes with action skills
+- [ ] Hub: vending machine, contract board, stash
+- [ ] Save/load JSON (user://save.json)
+- [ ] Audio pass: SFX + 1 adaptive music loop
+
+## M5 - Ship
+
+- [ ] Balance pass, difficulty curve, loot rate tuning
+- [ ] Performance pass on low-end (draw calls, particle budget)
+- [ ] Icon, splash, store listing text, privacy note (no data collected)
+- [ ] Release APK signed with a project keystore
