@@ -46,6 +46,11 @@ emulator, system-images;android-36;google_apis;x86_64.
 Iteration loop while working: `check` -> `deploy` -> `shot`. The emulator is
 currently left running headless; stop it with `adb emu kill`.
 
+Emulator notes: headless means no GL display, so `-gpu host` fails; it runs
+SwiftShader software GL, which caps a trivial scene at ~28 fps at 720x1600@320
+(17 fps at 1080x2400). Use `./tools/build.sh run` on the desktop for true 60 fps
+feel-testing; the emulator is for touch input, layout and Android integration.
+
 ## Controls
 
     Touch    left half: move stick, right half: aim stick (fires)
