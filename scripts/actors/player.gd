@@ -64,6 +64,7 @@ var _dash_cd := 0.0
 var _dash_dir := Vector2.RIGHT
 var _iframe := 0.0
 var _flash := 0.0
+var _bob_t := 0.0
 var _muzzle_t := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -373,6 +374,17 @@ func _update_visuals(delta: float) -> void:
 		_muzzle_t -= delta
 		if _muzzle_t <= 0.0:
 			_muzzle.visible = false
+	# subtle walk bob: the body sways a pixel or two across the facing axis and
+	# breathes slightly in scale, so the sprite does not look pasted on
+	var moving := alive and velocity.length() > 25.0
+	if moving:
+		_bob_t += delta * 12.0
+	var sway := sin(_bob_t) * 1.5 if moving else 0.0
+	_sprite.offset = Vector2(0.0, sway)
+	_flash_sprite.offset = _sprite.offset
+	var breath := 1.0 + (0.035 * sin(_bob_t * 2.0) if moving else 0.0)
+	_sprite.scale = Vector2(1.0, breath)
+	_flash_sprite.scale = _sprite.scale
 	# blink while briefly invulnerable after a hit (not during the dash itself)
 	var blinking := _iframe > 0.0 and _dash_t <= 0.0 and int(_iframe * 30.0) % 2 == 0
 	_sprite.modulate.a = 0.5 if blinking else 1.0

@@ -15,12 +15,29 @@ const SPRITES := {
 	"raider": preload("res://assets/art/sprites/raider.png"),
 	"skitter": preload("res://assets/art/sprites/skitter.png"),
 	"warden": preload("res://assets/art/sprites/warden.png"),
+	"sentry": preload("res://assets/art/sprites/sentry.png"),
+	"stinger": preload("res://assets/art/sprites/stinger.png"),
+	"brute": preload("res://assets/art/sprites/brute.png"),
+	"foreman": preload("res://assets/art/sprites/foreman.png"),
+	"matriarch": preload("res://assets/art/sprites/matriarch.png"),
 }
 const SPRITES_WHITE := {
 	"raider": preload("res://assets/art/sprites/raider_white.png"),
 	"skitter": preload("res://assets/art/sprites/skitter_white.png"),
 	"warden": preload("res://assets/art/sprites/warden_white.png"),
+	"sentry": preload("res://assets/art/sprites/sentry_white.png"),
+	"stinger": preload("res://assets/art/sprites/stinger_white.png"),
+	"brute": preload("res://assets/art/sprites/brute_white.png"),
+	"foreman": preload("res://assets/art/sprites/foreman_white.png"),
+	"matriarch": preload("res://assets/art/sprites/matriarch_white.png"),
 }
+# body radius + on-screen hp bar (width, height above centre) per kind
+const RADII := {"raider": 15.0, "skitter": 12.0, "stinger": 12.0, "sentry": 18.0, "brute": 24.0,
+	"warden": 26.0, "foreman": 40.0, "matriarch": 40.0}
+const BARS := {"raider": [46.0, 36.0], "skitter": [40.0, 30.0], "stinger": [40.0, 30.0],
+	"sentry": [50.0, 40.0], "brute": [66.0, 52.0], "warden": [84.0, 70.0],
+	"foreman": [100.0, 84.0], "matriarch": [100.0, 84.0]}
+const BIG := ["foreman", "matriarch"]
 const SHADOW_TEX := preload("res://assets/art/fx/shadow.png")
 
 var arena: Node = null
@@ -44,7 +61,18 @@ var xp_gain := 12
 var scrap_gain := 3
 var is_boss := false
 var is_melee := false
+var stationary := false        # sentry turrets never move
+var pattern := ""              # "" | "ring" (radial volley)
+var ring_count := 10
+var melee_interval := 0.75
+var melee_reach := 50.0
+var summon_kind := ""          # matriarch spawns adds
+var summon_count := 2
+var summon_interval := 7.5
 var _base_scale := 1.0
+var _radius := 15.0
+var _summon_cd := 3.0
+var _ring_phase := 0.0
 
 var _sprite: Sprite2D
 var _shadow: Sprite2D
@@ -67,8 +95,19 @@ var _rng := RandomNumberGenerator.new()
 func configure(p_stats: Dictionary, wave: int, p_kind: String = "raider") -> void:
 	stats = p_stats
 	kind = p_kind
-	is_boss = p_kind == "warden"
+	is_boss = p_kind == "warden" or bool(stats.get("boss", false))
 	is_melee = bool(stats.get("melee", false))
+	stationary = bool(stats.get("stationary", false))
+	pattern = str(stats.get("pattern", ""))
+	ring_count = maxi(3, int(stats.get("ring", 10)))
+	melee_interval = float(stats.get("melee_interval", 0.75))
+	melee_reach = float(stats.get("melee_reach", 50.0))
+	summon_kind = str(stats.get("summon", ""))
+	summon_count = int(stats.get("summon_count", 2))
+	summon_interval = float(stats.get("summon_interval", 7.5))
+	_summon_cd = summon_interval * 0.5
+	_radius = float(RADII.get(p_kind, 15.0))
+	_ring_phase = _rng.randf() * TAU
 	_base_scale = 1.0
 	var scale_hp := (1.0 + 0.12 * float(wave - 1)) if not is_boss else 1.0
 	var scale_dmg := (1.0 + 0.06 * float(wave - 1)) if not is_boss else 1.0
@@ -99,13 +138,14 @@ func _ready() -> void:
 
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = 26.0 if is_boss else (12.0 if kind == "skitter" else 15.0)
+	circle.radius = _radius
 	shape.shape = circle
 	add_child(shape)
 
 	_shadow = Sprite2D.new()
 	_shadow.texture = SHADOW_TEX
 	_shadow.position = Vector2(2, 5)
+	_shadow.scale = Vector2(1.9, 1.9) if kind in BIG else (Vector2(1.3, 1.3) if kind == "brute" else Vector2.ONE)
 	add_child(_shadow)
 
 	_sprite = Sprite2D.new()
@@ -155,7 +195,9 @@ func _physics_process(delta: float) -> void:
 
 	var side := dir.orthogonal() * float(_strafe_dir)
 	var desired := Vector2.ZERO
-	if _detour_t > 0.0:
+	if stationary:
+		desired = Vector2.ZERO
+	elif _detour_t > 0.0:
 		_detour_t -= delta
 		desired = (_detour_dir + dir * 0.35).normalized() * speed
 	elif is_melee:
@@ -181,17 +223,36 @@ func _physics_process(delta: float) -> void:
 		else:
 			_stuck_t = 0.0
 
-	# --- melee rushers bite on contact instead of shooting
+	# --- melee rushers bite on contact; ring bosses do both, so only pure
+	# melee kinds stop here
 	if is_melee:
 		_melee_cd -= delta
-		if dist < 50.0 and _melee_cd <= 0.0 and target.has_method("take_damage"):
-			_melee_cd = 0.75
+		if dist < melee_reach and _melee_cd <= 0.0 and target.has_method("take_damage"):
+			_melee_cd = melee_interval
 			target.take_damage(damage, global_position, false)
 			Audio.play("hit", -9.0, 0.8)
+		if pattern == "" and summon_kind == "":
+			return
+
+	# --- summoning adds (MATRIARCH)
+	if summon_kind != "" and arena != null:
+		_summon_cd -= delta
+		if _summon_cd <= 0.0:
+			_summon_cd = summon_interval
+			for i in summon_count:
+				var off := Vector2(_rng.randf_range(-80.0, 80.0), _rng.randf_range(-80.0, 80.0))
+				arena.spawn_add(summon_kind, global_position + off, arena.wave)
+			Audio.play("wave", -16.0, 1.5)
+			_flash = 0.5
+
+	# --- radial volley pattern (bosses)
+	_fire_cd -= delta
+	if pattern == "ring":
+		if _fire_cd <= 0.0:
+			_fire_cd = fire_interval + _rng.randf_range(-0.1, 0.3)
+			_shoot_ring()
 		return
 
-	# --- shooting
-	_fire_cd -= delta
 	_burst_t -= delta
 	if _burst_left > 0:
 		if _burst_t <= 0.0:
@@ -211,10 +272,24 @@ func _has_los(dir: Vector2, dist: float) -> bool:
 	return hit.is_empty()
 
 
+func _shoot_ring() -> void:
+	if arena == null:
+		return
+	var n := maxi(3, ring_count)
+	for i in n:
+		var a := TAU * float(i) / float(n) + _ring_phase
+		var d := Vector2.RIGHT.rotated(a)
+		arena.spawn_bullet(global_position + d * (_radius + 6.0), d, bullet_speed, damage,
+			MASK_BULLET, BULLET_COLOR, false, 2.4)
+	_ring_phase += 0.31
+	_flash = 0.45
+	Audio.play("shoot", -6.0, 0.5)
+
+
 func _shoot(dir: Vector2) -> void:
 	if arena == null:
 		return
-	var from := global_position + dir * (26.0 * _base_scale)
+	var from := global_position + dir * maxf(26.0 * _base_scale, _radius + 8.0)
 	for i in pellets:
 		var a := 0.0
 		if pellets > 1:
@@ -231,8 +306,9 @@ func take_damage(amount: float, from_pos: Vector2, crit: bool = false) -> void:
 	hp -= amount
 	_flash = 1.0
 	_show_hp_t = 2.2
-	_knock += (global_position - from_pos).normalized() * 95.0
-	Events.damage_number_requested.emit(global_position + Vector2(_rng.randf_range(-8, 8), -32), amount, crit, &"kinetic")
+	if not stationary:            # turrets are bolted down: no knockback
+		_knock += (global_position - from_pos).normalized() * 95.0
+	Events.damage_number_requested.emit(global_position + Vector2(_rng.randf_range(-8, 8), -_radius - 18.0), amount, crit, &"kinetic")
 	Events.enemy_damaged.emit(self, amount, crit, &"kinetic")
 	Audio.play("hit", -8.0, _rng.randf_range(0.9, 1.1))
 	queue_redraw()
@@ -253,8 +329,9 @@ func _die() -> void:
 func _draw() -> void:
 	if _show_hp_t <= 0.0 or hp <= 0.0:
 		return
-	var w := 84.0 if is_boss else 46.0
-	var r := Rect2(-w * 0.5, -70.0 if is_boss else -36.0, w, 7.0)
+	var bar_def: Array = BARS.get(kind, [46.0, 36.0])
+	var w: float = bar_def[0]
+	var r := Rect2(-w * 0.5, -float(bar_def[1]), w, 7.0)
 	draw_rect(r.grow(2.0), INK)
 	draw_rect(r, Color("2a221c"))
 	var frac := clampf(hp / max_hp, 0.0, 1.0)

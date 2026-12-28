@@ -15,10 +15,10 @@ const CYAN := Color("3fd0d4")
 const GOLD := Color("ffd35a")
 const FONT_UI := preload("res://assets/fonts/NotoSans-Bold.ttf")
 
-const STICK_R := 96.0
-const KNOB_R := 40.0
-const BTN_R := 40.0
-const PAUSE_R := 32.0
+const STICK_R := 68.0
+const KNOB_R := 24.0
+const BTN_R := 34.0
+const PAUSE_R := 24.0
 const IDLE := -99            # sentinel (touch ids are >= 0, mouse id is -1)
 
 var player: Node = null
@@ -100,12 +100,12 @@ func reset_sticks() -> void:
 
 func _button_centers() -> Dictionary:
 	return {
-		"pause": Vector2(size.x - 58.0, 50.0),
-		"swap": Vector2(size.x * 0.5 - 186.0, size.y - 84.0),
-		"dash": Vector2(size.x * 0.5 - 62.0, size.y - 84.0),
-		"reload": Vector2(size.x * 0.5 + 62.0, size.y - 84.0),
-		"med": Vector2(size.x * 0.5 + 186.0, size.y - 84.0),
-		"use": Vector2(size.x - 96.0, size.y - 250.0),
+		"pause": Vector2(size.x - 42.0, 38.0),
+		"swap": Vector2(size.x * 0.5 - 144.0, size.y - 64.0),
+		"dash": Vector2(size.x * 0.5 - 48.0, size.y - 64.0),
+		"reload": Vector2(size.x * 0.5 + 48.0, size.y - 64.0),
+		"med": Vector2(size.x * 0.5 + 144.0, size.y - 64.0),
+		"use": Vector2(size.x - 84.0, size.y - 206.0),
 	}
 
 
@@ -121,7 +121,7 @@ func _button_at(pos: Vector2) -> String:
 		return "swap"
 	if pos.distance_to(c["med"]) <= BTN_R:
 		return "med"
-	if _prompt_active() and pos.distance_to(c["use"]) <= 50.0:
+	if _prompt_active() and pos.distance_to(c["use"]) <= 42.0:
 		return "use"
 	return ""
 
@@ -188,19 +188,19 @@ func _activate(name: String) -> void:
 				player.request_interact()
 
 
-# --- drawing ---------------------------------------------------------------
+# --- drawing ---
 
 func _draw() -> void:
-	var left_rest := Vector2(170.0, size.y - 150.0)
-	var right_rest := Vector2(size.x - 170.0, size.y - 150.0)
+	var left_rest := Vector2(122.0, size.y - 122.0)
+	var right_rest := Vector2(size.x - 122.0, size.y - 122.0)
 	if _move_id != IDLE:
 		_draw_stick(_move_origin, _move_vec, 1.0)
 	else:
-		_draw_stick(left_rest, Vector2.ZERO, 0.4)
+		_draw_stick(left_rest, Vector2.ZERO, 0.55)
 	if _aim_id != IDLE:
 		_draw_stick(_aim_origin, _aim_vec, 1.0)
 	else:
-		_draw_stick(right_rest, Vector2.ZERO, 0.4)
+		_draw_stick(right_rest, Vector2.ZERO, 0.55)
 
 	var c := _button_centers()
 	var dash_ratio := 1.0
@@ -212,36 +212,38 @@ func _draw() -> void:
 		reload_ratio = player.reload_ratio()
 
 	var two_guns := (Game.state.get("weapons", []) as Array).size() > 1
-	_draw_button(c["swap"], "SWAP", RUST if two_guns else Color("3a332d"), -1.0)
+	_draw_button(c["swap"], "SWAP", RUST if two_guns else Color("4a423a"), -1.0)
 	_draw_button(c["dash"], "DASH", RUST if dash_ratio >= 0.999 else RUST_DARK,
 		dash_ratio if dash_ratio < 0.999 else -1.0)
 	_draw_button(c["reload"], "RLD", RUST_DARK if reloading else RUST,
 		reload_ratio if reloading else -1.0)
 	var meds := Game.potions()
-	_draw_button(c["med"], "MED %d" % meds, RUST if meds > 0 else Color("3a332d"), -1.0)
+	_draw_button(c["med"], "MED %d" % meds, RUST if meds > 0 else Color("4a423a"), -1.0)
 	if _prompt_active():
 		var u: Vector2 = c["use"]
-		draw_circle(u, 44.0, INK)
-		draw_circle(u, 40.0, GOLD)
+		draw_circle(u, 34.0, Color(INK, 0.30))
+		draw_circle(u, 30.0, Color(GOLD, 0.78))
 		var lbl := "USE"
-		var tw := FONT_UI.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		draw_string(FONT_UI, u + Vector2(-tw * 0.5, 6.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, INK)
+		var tw := FONT_UI.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string_outline(FONT_UI, u + Vector2(-tw * 0.5, 5.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, INK)
+		draw_string(FONT_UI, u + Vector2(-tw * 0.5, 5.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
 
-	# pause: inked square with two bars
+	# pause: translucent ink square with two bars
 	var p: Vector2 = c["pause"]
-	draw_rect(Rect2(p - Vector2(PAUSE_R, PAUSE_R), Vector2(PAUSE_R, PAUSE_R) * 2.0), Color(INK, 0.82))
-	draw_rect(Rect2(p - Vector2(PAUSE_R, PAUSE_R), Vector2(PAUSE_R, PAUSE_R) * 2.0), Color(BONE, 0.85), false, 4.0)
-	draw_rect(Rect2(p + Vector2(-13, -14), Vector2(8, 28)), BONE)
-	draw_rect(Rect2(p + Vector2(5, -14), Vector2(8, 28)), BONE)
+	draw_rect(Rect2(p - Vector2(PAUSE_R, PAUSE_R), Vector2(PAUSE_R, PAUSE_R) * 2.0), Color(INK, 0.34))
+	draw_rect(Rect2(p - Vector2(PAUSE_R, PAUSE_R), Vector2(PAUSE_R, PAUSE_R) * 2.0), Color(BONE, 0.40), false, 2.0)
+	draw_rect(Rect2(p + Vector2(-9, -10), Vector2(6, 20)), Color(BONE, 0.80))
+	draw_rect(Rect2(p + Vector2(3, -10), Vector2(6, 20)), Color(BONE, 0.80))
 
 
 func _draw_stick(center: Vector2, vec: Vector2, alpha: float) -> void:
-	draw_circle(center, STICK_R, Color(INK, 0.30 * alpha))
-	draw_arc(center, STICK_R, 0.0, TAU, 48, Color(INK, 0.85 * alpha), 7.0, true)
-	draw_arc(center, STICK_R - 4.0, 0.0, TAU, 48, Color(BONE, 0.30 * alpha), 3.0, true)
-	var knob := center + vec * STICK_R
-	draw_circle(knob, KNOB_R, Color(INK, 0.90 * alpha))
-	draw_circle(knob, KNOB_R - 4.0, Color(BONE, 0.85 * alpha))
+	# semi-transparent so the arena stays visible through the rings
+	draw_circle(center, STICK_R, Color(INK, 0.10 * alpha))
+	draw_arc(center, STICK_R, 0.0, TAU, 40, Color(INK, 0.34 * alpha), 3.0, true)
+	draw_arc(center, STICK_R - 2.5, 0.0, TAU, 40, Color(BONE, 0.14 * alpha), 1.5, true)
+	var knob := center + vec * (STICK_R - KNOB_R * 0.6)
+	draw_circle(knob, KNOB_R, Color(INK, 0.30 * alpha))
+	draw_circle(knob, KNOB_R - 3.0, Color(BONE, 0.34 * alpha))
 
 
 func _prompt_active() -> bool:
@@ -249,9 +251,11 @@ func _prompt_active() -> bool:
 
 
 func _draw_button(center: Vector2, label: String, fill: Color, progress: float) -> void:
-	draw_circle(center, BTN_R, INK)
-	draw_circle(center, BTN_R - 4.0, fill)
+	draw_circle(center, BTN_R, Color(INK, 0.24))
+	draw_circle(center, BTN_R - 3.0, Color(fill, 0.52))
+	draw_arc(center, BTN_R, 0.0, TAU, 36, Color(BONE, 0.20), 1.5, true)
 	if progress >= 0.0:
-		draw_arc(center, BTN_R - 9.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(progress, 0.0, 1.0), 32, CYAN, 5.0, true)
-	var tw := FONT_UI.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	draw_string(FONT_UI, center + Vector2(-tw * 0.5, 5.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
+		draw_arc(center, BTN_R - 6.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(progress, 0.0, 1.0), 32, Color(CYAN, 0.9), 4.0, true)
+	var tw := FONT_UI.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	draw_string_outline(FONT_UI, center + Vector2(-tw * 0.5, 4.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, Color(INK, 0.85))
+	draw_string(FONT_UI, center + Vector2(-tw * 0.5, 4.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(BONE, 0.95))

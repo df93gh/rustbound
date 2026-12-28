@@ -57,8 +57,8 @@ M1 notes / gotchas found while building it:
 - [x] Boss arena: WARDEN (1.9x raider, 5-pellet fan, own HP bar) on the last arena of each zone
 - [x] Medkits: buy at the medic, use mid-fight (H / MED button), heal 50% max HP
 - [x] Death penalty: lose 15% scrap and the current wave restarts from the top
-- [ ] Chests / Vault Gate bonus roll (boss drop covers this for now)
-- [ ] Sentry enemy (still raider / skitter / warden)
+- [x] Chests / Vault Gate bonus roll (boss drop covers this for now)
+- [x] Sentry enemy (stationary burst turret, zone 3+)
 
 ## M4 - RPG layer
 
@@ -70,7 +70,24 @@ M1 notes / gotchas found while building it:
 - [x] Town hub with vendor + medic + zone doors (contract board + stash still skipped)
 - [ ] Music (SFX pass done)
 
-## M5 - Ship
+## M5 - Five zones, new enemies, HUD polish
+
+- [x] Compact HUD: smaller top-left / top-right blocks, lighter scrims, thinner boss bar
+- [x] Touch restyle: smaller semi-transparent sticks (68px ring) and buttons (34px),
+      translucent USE button, compact pause button
+- [x] New enemies: Sentry Turret (stationary 3-round burst), Stinger (fast ranged
+      skimmer, single quick shots), Brute (slow 160 HP melee slammer, 20 dmg)
+- [x] Enemy AI knobs in data: stationary, pattern ("ring" radial volley), ring count,
+      melee_interval / melee_reach, summon (kind, count, interval), boss flag
+- [x] Zones 4 and 5: THE FOUNDRY (lvl 11, 4 arenas, warm tint) and THE DEEP HIVE
+      (lvl 14, 4 arenas, green tint); town wall now has 5 zone doors
+- [x] Boss kinds: WARDEN (fan burst), THE FOREMAN (radial volleys + saw mech sprite),
+      THE MATRIARCH (melee + radial volley + summons skitters, 128px queen sprite)
+- [x] Player sprite polish (nose profile, mouth, bedroll, shoulder light, gun detail)
+      and a subtle walk bob in code
+- [x] Enemy mix per zone: stingers in zone 2, sentries in zone 3, brutes in zones 4-5
+
+## M6 - Ship
 
 - [ ] Balance pass, difficulty curve, loot rate tuning
 - [ ] Performance pass on low-end (draw calls, particle budget)

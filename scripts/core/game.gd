@@ -2,7 +2,7 @@ extends Node
 ## Game autoload: persistent player state, data tables, save/load, input map.
 ## Scene-local logic does not live here; this is profile + rules data only.
 
-const VERSION := "0.3.1-m3"
+const VERSION := "0.4.0-m4"
 const SAVE_PATH := "user://save.json"
 const DATA_DIR := "res://data/"
 
@@ -352,6 +352,13 @@ func buy_skill(id: String) -> bool:
 
 
 # --- medkits (potions) -----------------------------------------------------
+
+func zones_total() -> int:
+	var t: Variant = table("zones")
+	if t is Dictionary:
+		return (t.get("zones", []) as Array).size()
+	return 0
+
 
 func potions() -> int:
 	return int(state.get("potions", 0))

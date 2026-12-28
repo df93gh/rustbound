@@ -38,7 +38,8 @@
           "name": "Old Pump Station",
           "layout": 2,
           "waves": 2,
-          "boss": true
+          "boss": true,
+          "boss_kind": "warden"
         }
       ],
       "radio": [
@@ -86,10 +87,11 @@
           "boss": false
         },
         {
-          "name": "Foreman's Office",
+          "name": "Coolant Basin",
           "layout": 1,
           "waves": 2,
-          "boss": true
+          "boss": true,
+          "boss_kind": "warden"
         }
       ],
       "radio": [
@@ -99,8 +101,9 @@
       ],
       "outro": "SCRAPWORKS IS SILENT",
       "mix": {
-        "raider": 0.72,
-        "skitter": 0.28
+        "raider": 0.62,
+        "skitter": 0.24,
+        "stinger": 0.14
       }
     },
     {
@@ -141,7 +144,8 @@
           "name": "The Gate",
           "layout": 2,
           "waves": 2,
-          "boss": true
+          "boss": true,
+          "boss_kind": "warden"
         }
       ],
       "radio": [
@@ -151,8 +155,133 @@
       ],
       "outro": "THE VAULT GATE CRACKS OPEN",
       "mix": {
-        "raider": 0.55,
-        "skitter": 0.45
+        "raider": 0.42,
+        "skitter": 0.26,
+        "sentry": 0.32
+      }
+    },
+    {
+      "id": "foundry",
+      "name": "THE FOUNDRY",
+      "level": 11,
+      "tint": {
+        "floor": [
+          1.0,
+          0.74,
+          0.58
+        ],
+        "wall": [
+          1.06,
+          0.84,
+          0.7
+        ]
+      },
+      "brief": [
+        "MOTH: Hot air, hotter metal. This is where Helix cast the shells.",
+        "MOTH: The Foreman runs the line. He has not clocked out in years.",
+        "MOTH: Watch the rings. When he winds up, everything around him burns."
+      ],
+      "arenas": [
+        {
+          "name": "Slag Row",
+          "layout": 3,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "Crucible Walk",
+          "layout": 1,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "The Pour",
+          "layout": 2,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "Furnace Mouth",
+          "layout": 0,
+          "waves": 2,
+          "boss": true,
+          "boss_kind": "foreman"
+        }
+      ],
+      "radio": [
+        "MOTH: Everything here runs hot. Keep moving.",
+        "MOTH: Sentries on the line - they do not chase, they just wait.",
+        "MOTH: Something heavy is walking behind that wall.",
+        "MOTH: He is winding up. Get clear of the ring."
+      ],
+      "outro": "THE FOUNDRY GOES COLD",
+      "mix": {
+        "raider": 0.28,
+        "sentry": 0.26,
+        "stinger": 0.26,
+        "brute": 0.2
+      }
+    },
+    {
+      "id": "hive",
+      "name": "THE DEEP HIVE",
+      "level": 14,
+      "tint": {
+        "floor": [
+          0.74,
+          0.95,
+          0.64
+        ],
+        "wall": [
+          0.82,
+          0.96,
+          0.68
+        ]
+      },
+      "brief": [
+        "MOTH: These tunnels were not on any map. They are alive.",
+        "MOTH: The queen is down there, and she is not alone.",
+        "MOTH: Finish it. Burn the whole nest if you have to."
+      ],
+      "arenas": [
+        {
+          "name": "Brood Corridor",
+          "layout": 3,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "Wet Chambers",
+          "layout": 1,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "The Nursery",
+          "layout": 3,
+          "waves": 3,
+          "boss": false
+        },
+        {
+          "name": "Queen's Chamber",
+          "layout": 2,
+          "waves": 2,
+          "boss": true,
+          "boss_kind": "matriarch"
+        }
+      ],
+      "radio": [
+        "MOTH: Half the garrison is already in here. No wonder they stopped shooting.",
+        "MOTH: Something is crawling on the walls.",
+        "MOTH: She is calling her brood. Kill them as they come.",
+        "MOTH: She is here. Last one, Ruster."
+      ],
+      "outro": "THE HIVE FALLS SILENT",
+      "mix": {
+        "skitter": 0.36,
+        "stinger": 0.24,
+        "brute": 0.22,
+        "raider": 0.18
       }
     }
   ]

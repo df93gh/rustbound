@@ -121,3 +121,30 @@ story cutscenes, cloud saves, in-app purchases.
 | Swap    | weapon button             | Q / wheel          |
 | Pause   | pause button              | Esc                |
 | Interact| contextual button         | E                  |
+
+
+## Content tables (v0.4.0-m4)
+
+Enemies (data/enemies.json):
+
+| kind      | role                          | hp   | notes                                              |
+|-----------|-------------------------------|------|----------------------------------------------------|
+| raider    | ranged skirmisher             | 40   | 2-round bursts, strafes at ~230 px                  |
+| skitter   | melee rusher                  | 22   | bites every 0.75 s, very fast                       |
+| stinger   | fast ranged skimmer           | 26   | single quick shots, strafes at ~210 px              |
+| sentry    | stationary burst turret       | 55   | never moves, no knockback, 3-round bursts           |
+| brute     | melee slammer                 | 160  | slow, 20 dmg bite every 1.5 s, reach 64             |
+| warden    | boss (zones 1-3)              | 460  | 5-pellet fan aimed at the player                    |
+| foreman   | boss (zone 4, THE FOREMAN)    | 950  | 12-bullet radial ring every 2.4 s + slow chase      |
+| matriarch | boss (zone 5, THE MATRIARCH)  | 1400 | melee bites, 14-bullet ring, summons 2 skitters / 7.5 s |
+
+Zones (data/zones.json), linear: 3 arenas (zones 1-3) or 4 arenas (zones 4-5),
+last arena holds the boss. Zone level drives loot/hp scaling.
+
+| # | id        | name             | lvl | mix                                  | boss        |
+|---|-----------|------------------|-----|--------------------------------------|-------------|
+| 1 | dustpan   | THE DUSTPAN      | 1   | raider                               | WARDEN      |
+| 2 | scrapworks| SCRAPWORKS       | 4   | raider, skitter, stinger             | WARDEN      |
+| 3 | vaultgate | VAULTGATE RUINS  | 8   | raider, skitter, sentry              | WARDEN      |
+| 4 | foundry   | THE FOUNDRY      | 11  | raider, sentry, stinger, brute       | THE FOREMAN |
+| 5 | hive      | THE DEEP HIVE    | 14  | skitter, stinger, brute, raider      | THE MATRIARCH |

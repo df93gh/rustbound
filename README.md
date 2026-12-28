@@ -10,10 +10,12 @@ Design docs live in `docs/`. Start with `docs/GAME_DESIGN.md`.
 
 | | |
 |---|---|
-| ![Cindercliff town hub](docs/screenshots/02-cindercliff.png) **Cindercliff** - the town hub: trader, medic, and the zone doors that unlock as you clear zones | ![Arena combat](docs/screenshots/06-arena-combat.png) **The Dustpan** - raiders, tracers and scrap mid-fight |
-| ![Trader prompt](docs/screenshots/03-npc-prompt.png) **Trader** - walk up, tap USE (or press E) to open the shop | ![Vendor menu](docs/screenshots/04-vendor.png) **Vendor** - procedural guns across 6 rarities |
-| ![Medic menu](docs/screenshots/05-medic.png) **Medic** - buy medkits; they heal 50% max HP mid-fight | ![Skitter wave](docs/screenshots/07-skitter-wave.png) **Skitters** - fast melee rushers in zones 2-3 |
-| ![WARDEN boss](docs/screenshots/08-warden.png) **WARDEN** - zone boss with a minigun fan attack | ![Title screen](docs/screenshots/01-title.png) **Title** - profile, controls hint, version |
+| ![Cindercliff hub](docs/screenshots/02-cindercliff.png) **Cindercliff** - the hub: trader and medic stations, props | ![Arena combat](docs/screenshots/07-arena-combat.png) **The Dustpan** - raider fight with the compact HUD |
+| ![Zone doors](docs/screenshots/03-zone-doors.png) **Five zone doors** - each unlocks as you clear zones | ![Skitter wave](docs/screenshots/08-skitter-wave.png) **Skitters** - fast melee rushers |
+| ![Trader prompt](docs/screenshots/04-npc-prompt.png) **Trader** - walk up, tap USE (or press E) | ![Vendor menu](docs/screenshots/05-vendor.png) **Vendor** - procedural guns across 6 rarities |
+| ![Medic menu](docs/screenshots/06-medic.png) **Medic** - medkits heal 50% max HP mid-fight | ![WARDEN boss](docs/screenshots/09-warden.png) **WARDEN** - zone 1-3 boss, minigun fan |
+| ![FOREMAN boss](docs/screenshots/10-foreman.png) **THE FOREMAN** - Foundry boss, radial volleys + saw | ![MATRIARCH boss](docs/screenshots/11-matriarch.png) **THE MATRIARCH** - Hive queen, summons her brood |
+| ![Title screen](docs/screenshots/01-title.png) **Title** - profile, controls hint, version | |
 
 All shots are 1600x720 captures from the Android build running in the emulator
 (`docs/screenshots/`, downscaled to 1280x576).
@@ -74,21 +76,26 @@ feel-testing; the emulator is for touch input, layout and Android integration.
              E interact, Esc pause
     Dev      add `--touch` user arg to force the touch UI with the mouse on desktop
 
-## Status: town hub + linear zone route (v0.3.1-m3)
+## Status: five zones, 8 enemy kinds, 3 bosses (v0.4.0-m4)
 
-Title -> CINDERCLIFF (trader, medic, three zone doors) -> walk into a door ->
+Title -> CINDERCLIFF (trader, medic, five zone doors) -> walk into a door ->
 arena waves -> AREA CLEAR opens the east gate -> walk through it -> next arena
--> WARDEN boss -> back to town (zone banked, next door unlocked).
+-> zone boss -> back to town (zone banked, next door unlocked).
+Zones: THE DUSTPAN, SCRAPWORKS, VAULTGATE RUINS, THE FOUNDRY, THE DEEP HIVE.
 Loot drops magnet in; 2 equipped slots + 12-slot pack; vendor + medic in town
 (also in the pause menu); 12-node skill tree; medkits; death costs 15% scrap
 and restarts the wave; JSON save on zone clear / quit.
 
-Enemies: raider (ranged), skitter (melee rusher, zones 2-3), WARDEN (boss).
+Enemies: raider (ranged), skitter (melee rusher), stinger (fast ranged skimmer),
+sentry (stationary burst turret), brute (slow melee slammer).
+Bosses: WARDEN (zones 1-3, pellet fan), THE FOREMAN (zone 4, radial ring volleys),
+THE MATRIARCH (zone 5, melee + ring + summons skitters).
 Art: 48px actors with 3px ink, player drawn as a readable person from above
 (face with brow and eyes, bone-brim hat pushed back, sleeved arms and hands on
 the gun, shoulders, backpack), dedicated 96px warden, 64px props (crates,
 barrels, rocks, bones, signs), vendor + medic stations, tinted zones, wall
-drop shadows, tiled sand floor.
+drop shadows, tiled sand floor; sentry/stinger/brute + foreman/matriarch sprites.
+HUD is compact (small top-corner scrims); touch sticks/buttons are small and translucent.
 
 Not yet: element mechanics (colour only), sentry enemy, chests, classes/action
 skills, contract board/stash, music, side-by-side weapon compare.

@@ -5,7 +5,10 @@ Run: python3 tools/gen_sprites.py   (preview: build/art_preview.png)
 """
 from __future__ import annotations
 
+import math
 import random
+
+from math import cos, pi, sin
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -48,21 +51,27 @@ def make_player() -> Image.Image:
     img = A.new_layer((S, S))
     d = ImageDraw.Draw(img)
 
-    # --- backpack / bedroll behind the shoulders
-    d.rounded_rectangle((2, 16, 13, 32), radius=4, fill=STEEL_D)
-    d.rectangle((4, 19, 7, 29), fill=STEEL)
-    d.line((4, 24, 11, 24), fill=INK, width=2)
+    # --- backpack with a sand bedroll strapped on the back
+    d.rounded_rectangle((2, 15, 14, 33), radius=4, fill=STEEL_D)
+    d.rectangle((4, 17, 7, 31), fill=STEEL)
+    d.rounded_rectangle((3, 20, 12, 28), radius=3, fill=SAND)
+    d.line((7, 20, 7, 28), fill=RUST_D, width=2)
+    d.line((3, 24, 12, 24), fill=A.hex_rgba(P["sand_dark"]), width=1)
 
     # --- torso: jacket, shoulders wider than the head
     d.ellipse((8, 10, 31, 38), fill=RUST)
     _shade(d, (8, 10, 31, 38), RUST_D)
+    d.arc((9, 11, 30, 37), 195, 250, fill=A.hex_rgba("#d25a38"), width=3)   # shoulder light
     d.arc((14, 17, 26, 31), 200, 340, fill=RUST_D, width=2)
+    d.arc((12, 13, 29, 35), 110, 165, fill=RUST_D, width=2)
 
     # --- gun (arms + hands go on top of the grip)
     d.rectangle((33, 21, 46, 26), fill=STEEL)
     d.rectangle((44, 22, 48, 25), fill=INK)              # muzzle
     d.rectangle((35, 26, 39, 31), fill=INK)              # grip
     d.line((34, 22, 43, 22), fill=INK, width=1)          # slide line
+    d.line((37, 24, 41, 24), fill=STEEL_D, width=1)      # ejection port
+    d.line((44, 21, 44, 26), fill=STEEL_D, width=1)      # barrel ring
 
     # --- arms: ink under-line + sleeve + skin hand (ink keeps them separate
     # from the torso, which the final outline pass cannot do)
@@ -78,12 +87,14 @@ def make_player() -> Image.Image:
     d.ellipse((12, 19, 22, 29), fill=HAT)
     d.ellipse((14, 21, 19, 27), fill=HAT_D)
 
-    # --- face (skin) in front of the hat, with brow line and eyes
+    # --- face (skin) in front of the hat, with nose bump, brow, eyes and mouth
     d.ellipse((19, 18, 32, 31), fill=SKIN)
     d.chord((19, 18, 32, 31), 45, 135, fill=SKIN_D)      # jaw shadow only
+    d.ellipse((30, 22, 35, 27), fill=SKIN)               # nose profile (outlined)
     d.line((26, 19, 30, 19), fill=HAIR, width=2)         # brow / fringe
-    d.ellipse((27, 21, 29, 23), fill=INK)
-    d.ellipse((27, 26, 29, 28), fill=INK)
+    d.ellipse((26, 21, 28, 23), fill=INK)
+    d.ellipse((26, 26, 28, 28), fill=INK)
+    d.line((27, 29, 30, 29), fill=SKIN_D, width=2)       # mouth
 
     return _outline(img, 3)
 
@@ -199,6 +210,183 @@ def make_warden() -> Image.Image:
     d.rectangle((38, 38, 46, 42), fill=CYAN)
     d.rectangle((38, 54, 46, 58), fill=CYAN)
 
+    return _outline(img, 4)
+
+
+def make_sentry() -> Image.Image:
+    """Sentry turret: bolted steel base, red sensor eye, heavy barrel. 52x52."""
+    S = 52
+    img = A.new_layer((S, S))
+    d = ImageDraw.Draw(img)
+    # tripod feet
+    for (fx, fy) in ((6, 8), (6, 44), (22, 48)):
+        d.ellipse((fx - 4, fy - 4, fx + 4, fy + 4), fill=STEEL_D)
+    # base plate + hazard band
+    d.ellipse((6, 6, 46, 46), fill=STEEL_D)
+    _shade(d, (6, 6, 46, 46), A.hex_rgba("#222a30"))
+    d.arc((10, 10, 42, 42), 0, 360, fill=SAND, width=3)
+    for k in range(4):
+        a = 0.4 + k * 0.62
+        d.arc((10, 10, 42, 42), a, a + 0.2, fill=INK, width=3)
+    # housing
+    d.rounded_rectangle((12, 15, 40, 37), radius=5, fill=STEEL)
+    d.line((14, 19, 38, 19), fill=BONE, width=1)
+    # sensor eye
+    d.ellipse((20, 19, 36, 35), fill=INK)
+    d.ellipse((23, 22, 33, 32), fill=BLOOD)
+    d.ellipse((27, 25, 31, 29), fill=INK)
+    d.ellipse((30, 23, 32, 25), fill=BONE)
+    # barrel
+    d.rectangle((36, 22, 50, 30), fill=STEEL_D)
+    d.rectangle((42, 20, 46, 32), fill=STEEL)
+    d.rectangle((48, 23, 52, 29), fill=INK)
+    # antenna
+    d.line((16, 16, 8, 6), fill=INK, width=3)
+    d.ellipse((5, 3, 10, 8), fill=SAND)
+    return _outline(img, 3)
+
+
+def make_stinger() -> Image.Image:
+    """Stinger: fast hovering wasp drone with wings and a stinger. 44x36."""
+    W, H = 44, 36
+    img = A.new_layer((W, H))
+    d = ImageDraw.Draw(img)
+    # wings (light sand, ink veins)
+    for (wy0, wy1) in ((1, 15), (21, 35)):
+        d.ellipse((8, wy0, 26, wy1), fill=A.hex_rgba("#d8c79c"))
+        d.line((12, (wy0 + wy1) // 2, 22, (wy0 + wy1) // 2), fill=STEEL_D, width=1)
+    # abdomen with stripes
+    d.ellipse((2, 12, 22, 24), fill=RUST_D)
+    d.arc((6, 13, 14, 23), 90, 270, fill=RUST, width=3)
+    d.arc((13, 13, 20, 23), 90, 270, fill=RUST, width=3)
+    # thorax
+    d.ellipse((18, 13, 32, 24), fill=STEEL_D)
+    # head with cyan eyes + stinger
+    d.ellipse((28, 13, 40, 24), fill=BLOOD)
+    d.ellipse((34, 15, 38, 18), fill=CYAN)
+    d.ellipse((34, 19, 38, 22), fill=CYAN)
+    d.polygon([(39, 18), (44, 18.5), (39, 20)], fill=INK)
+    return _outline(img, 3)
+
+
+def make_brute() -> Image.Image:
+    """Brute: heavy melee slammer, spiked plates, huge bone-knuckle fists. 68x68."""
+    S = 68
+    img = A.new_layer((S, S))
+    d = ImageDraw.Draw(img)
+    # spiked pauldrons
+    for cy, sg in ((16, 1), (52, -1)):
+        d.ellipse((14, cy - 13, 44, cy + 13), fill=STEEL_D)
+        d.chord((14, cy - 13, 44, cy + 13), 30, 210, fill=A.hex_rgba("#222a30"))
+        for k in range(3):
+            bx = 17 + k * 9
+            d.polygon([(bx, cy - 4 * sg), (bx + 6, cy), (bx, cy + 4 * sg), (bx - 4, cy)], fill=BONE)
+    # torso
+    d.ellipse((14, 12, 48, 56), fill=STEEL_D)
+    _shade(d, (14, 12, 48, 56), A.hex_rgba("#222a30"))
+    d.rounded_rectangle((22, 24, 40, 44), radius=4, fill=RUST_D)
+    d.rounded_rectangle((25, 27, 37, 41), radius=3, fill=RUST)
+    for (rx, ry) in ((24, 20), (38, 20), (24, 46), (38, 46)):
+        d.ellipse((rx, ry, rx + 3, ry + 3), fill=INK)
+    # helmet with visor slit
+    d.ellipse((24, 24, 46, 46), fill=STEEL)
+    d.chord((24, 24, 46, 46), 20, 160, fill=STEEL_D)
+    d.rounded_rectangle((38, 31, 47, 39), radius=2, fill=INK)
+    d.rectangle((40, 33, 46, 35), fill=BLOOD)
+    # arms + fists
+    for ay, hand_y in ((20, 14), (48, 54)):
+        d.line((34, ay, 48, hand_y), fill=INK, width=15)
+        d.line((34, ay, 48, hand_y), fill=RUST_D, width=10)
+        d.ellipse((46, hand_y - 9, 64, hand_y + 9), fill=BONE)
+        d.chord((46, hand_y - 9, 64, hand_y + 9), 30, 150, fill=SAND)
+        for kx in (51, 56, 61):
+            d.ellipse((kx, hand_y - 6, kx + 2, hand_y - 2), fill=INK)
+    return _outline(img, 3)
+
+
+def make_foreman() -> Image.Image:
+    """FOREMAN boss: industrial exo-loader mech, hazard stripes, saw + clamp. 128x128."""
+    S = 128
+    img = A.new_layer((S, S))
+    d = ImageDraw.Draw(img)
+    # exhaust stacks at the back
+    for sy in (30, 98):
+        d.ellipse((8, sy - 8, 26, sy + 8), fill=INK)
+        d.ellipse((12, sy - 4, 22, sy + 4), fill=STEEL_D)
+    # hydraulic arms (top: saw, bottom: clamp)
+    d.line((52, 22, 108, 26), fill=INK, width=20)
+    d.line((52, 22, 108, 26), fill=STEEL, width=14)
+    d.ellipse((44, 12, 64, 32), fill=RUST_D)          # shoulder joint
+    d.line((52, 106, 108, 102), fill=INK, width=20)
+    d.line((52, 106, 108, 102), fill=STEEL, width=14)
+    d.ellipse((44, 96, 64, 116), fill=RUST_D)
+    # saw disc with teeth
+    d.ellipse((96, 8, 128, 40), fill=INK)
+    for k in range(8):
+        ang = k * pi / 4.0
+        tx = 112 + cos(ang) * 17.0
+        ty = 24 + sin(ang) * 17.0
+        d.polygon([(tx - 4, ty + 4), (tx, ty - 5), (tx + 4, ty + 4)], fill=BONE)
+    d.ellipse((102, 14, 122, 34), fill=STEEL)
+    d.ellipse((108, 20, 116, 28), fill=INK)
+    # clamp claw (two pincers)
+    d.polygon([(104, 94), (126, 88), (120, 100)], fill=BONE)
+    d.polygon([(104, 110), (126, 116), (120, 104)], fill=BONE)
+    d.ellipse((108, 102, 118, 112), fill=BONE)
+    # chassis
+    d.rounded_rectangle((30, 38, 98, 90), radius=10, fill=STEEL_D)
+    d.rounded_rectangle((35, 43, 93, 85), radius=7, fill=STEEL)
+    # hazard stripe band
+    for k in range(5):
+        x0 = 42 + k * 10
+        d.polygon([(x0, 66), (x0 + 5, 66), (x0 + 1, 82), (x0 - 4, 82)], fill=RUST)
+    d.rectangle((38, 64, 90, 66), fill=INK)
+    d.rectangle((38, 82, 90, 84), fill=INK)
+    # vents
+    for k in range(3):
+        d.line((42 + k * 8, 46, 42 + k * 8, 60), fill=INK, width=3)
+    # cockpit canopy at the front with cyan glass
+    d.rounded_rectangle((72, 46, 102, 82), radius=6, fill=INK)
+    d.rounded_rectangle((76, 50, 98, 78), radius=4, fill=CYAN)
+    d.chord((76, 50, 98, 78), 20, 160, fill=A.hex_rgba("#2d9aa6"))
+    _shade(d, (76, 50, 98, 78), A.hex_rgba("#1f7f8b"))
+    d.line((80, 54, 92, 54), fill=BONE, width=2)
+    return _outline(img, 4)
+
+
+def make_matriarch() -> Image.Image:
+    """MATRIARCH boss: hive queen - swollen abdomen, bone crown, six legs. 128x128."""
+    S = 128
+    img = A.new_layer((S, S))
+    d = ImageDraw.Draw(img)
+    # legs (three per side, ink + bone)
+    for i, (ly, tipx, tipy) in enumerate(((34, 44, 6), (56, 26, 18), (86, 34, 122))):
+        d.line((72, ly, tipx, tipy), fill=INK, width=11)
+        d.line((72, ly, tipx, tipy), fill=BONE, width=6)
+    for ly, tipx, tipy in ((64, 30, 96), (96, 44, 74), (110, 58, 60)):
+        d.line((86, ly, tipx, tipy), fill=INK, width=10)
+        d.line((86, ly, tipx, tipy), fill=BONE, width=5)
+    # abdomen sac with glowing green pustules
+    d.ellipse((4, 28, 76, 100), fill=RUST_D)
+    d.chord((4, 28, 76, 100), 20, 160, fill=A.hex_rgba("#5a2318"))
+    for (px, py, pr) in ((26, 50, 12), (46, 66, 15), (24, 80, 10), (50, 44, 8)):
+        d.ellipse((px - pr, py - pr, px + pr, py + pr), fill=A.hex_rgba("#6ea82c"))
+        d.ellipse((px - pr + 3, py - pr + 3, px + pr - 3, py + pr - 3), fill=A.hex_rgba("#a8e04a"))
+        d.ellipse((px - 3, py - 4, px + 2, py), fill=BONE)
+    # thorax plates
+    d.ellipse((60, 36, 102, 92), fill=A.hex_rgba(P["sand_dark"]))
+    d.chord((60, 36, 102, 92), 20, 160, fill=RUST_D)
+    for k in range(3):
+        d.arc((64 + k * 2, 40 + k * 6, 100, 88 - k * 6), 250, 290 + 0, fill=BONE, width=3)
+    # head with bone crown, four red eyes, mandibles
+    d.ellipse((92, 44, 122, 84), fill=BONE)
+    d.chord((92, 44, 122, 84), 20, 160, fill=SAND)
+    for (ex, ey) in ((104, 54), (112, 56), (104, 72), (112, 70)):
+        d.ellipse((ex, ey, ex + 5, ey + 5), fill=BLOOD)
+    for k in range(3):
+        d.polygon([(96 + k * 7, 46), (100 + k * 7, 34), (104 + k * 7, 46)], fill=BONE)
+    d.polygon([(116, 60), (128, 66), (118, 68)], fill=INK)
+    d.polygon([(116, 68), (128, 62), (118, 76)], fill=INK)
     return _outline(img, 4)
 
 
@@ -403,6 +591,11 @@ def build_all() -> dict[str, Image.Image]:
         "sprites/raider.png": make_raider(),
         "sprites/skitter.png": make_skitter(),
         "sprites/warden.png": make_warden(),
+        "sprites/sentry.png": make_sentry(),
+        "sprites/stinger.png": make_stinger(),
+        "sprites/brute.png": make_brute(),
+        "sprites/foreman.png": make_foreman(),
+        "sprites/matriarch.png": make_matriarch(),
         "sprites/wall_rust.png": make_wall_tile(),
         "sprites/floor_sand.png": make_floor_tile(),
         "sprites/prop_barrel.png": make_prop_barrel(),
@@ -416,7 +609,7 @@ def build_all() -> dict[str, Image.Image]:
         "fx/dust.png": make_dust(),
         "fx/shadow.png": make_shadow(),
     }
-    for base in ("player", "raider", "skitter", "warden"):
+    for base in ("player", "raider", "skitter", "warden", "sentry", "stinger", "brute", "foreman", "matriarch"):
         sprites[f"sprites/{base}_white.png"] = make_white(sprites[f"sprites/{base}.png"])
     return sprites
 

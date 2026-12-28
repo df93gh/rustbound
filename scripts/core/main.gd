@@ -112,9 +112,9 @@ func _show_title() -> void:
 
 	box.add_child(_spacer(14))
 	var st := Game.state
-	box.add_child(_label("RUSTER  LV %d   SCRAP %d   KILLS %d   ZONES %d/3" % [
+	box.add_child(_label("RUSTER  LV %d   SCRAP %d   KILLS %d   ZONES %d/%d" % [
 		int(st.get("level", 1)), int(st.get("scrap", 0)),
-		int(st.get("stats", {}).get("kills", 0)), int(st.get("zones_cleared", 0))], 16, GOLD, FONT_UI))
+		int(st.get("stats", {}).get("kills", 0)), int(st.get("zones_cleared", 0)), Game.zones_total()], 16, GOLD, FONT_UI))
 	var hint := ("Sticks to move and shoot  /  DASH, RLD, SWAP, MED  /  walk into gates\nPAUSE (top right) for PACK, SKILLS, VENDOR, MEDIC" if _touch_mode
 		else "WASD + mouse  /  R reload  /  SPACE dash  /  Q swap  /  H medkit  /  E use  /  ESC pause")
 	box.add_child(_label(hint, 14, SAND, FONT_UI))

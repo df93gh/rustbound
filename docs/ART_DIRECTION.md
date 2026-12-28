@@ -47,12 +47,22 @@
   failed to draw on the emulator's SwiftShader GLES3 stack, and the silhouette
   needs no shader at all. Planned: `cel.gdshader` (posterize), `halftone.gdshader`
   (screen-space dot overlay), `outline.gdshader` (runtime ink for drawn shapes).
+- **HUD / touch**: HUD panels sit in the top corners as light scrims (alpha 0.44),
+  ~290x96 px logical; sticks are a 68px ring with a 24px knob at alpha ~0.3 idle;
+  buttons are 34px translucent discs. Keep HUD text >= 11px, main readouts 17-20px.
 - **Player silhouette**: the sprite must read as a person from above, not a
   blob: face circle with brow line and two eyes, hat brim + darker leather crown
   pushed back behind the face, two ink-underlined sleeved arms reaching forward
   with skin hands ON the gun, rust shoulders wider than the head, backpack
   behind. Draw ink lines under limbs that cross the torso - the final outline
   pass only inks the outer silhouette, so touching shapes would merge.
+- **Enemy roster**: raider 48px (steel jacket, blood bandana, rifle), skitter 44x32
+  (four-legged scavenger), sentry 52px (tripod turret, red sensor eye, hazard arc),
+  stinger 44x36 (wasp drone: sand wings, rust abdomen, cyan eyes), brute 68px
+  (spiked pauldrons, bone-knuckle fists), warden 96px (blood pauldrons, minigun),
+  foreman 128px (exo-loader: cyan canopy, hazard stripes, saw + clamp), matriarch
+  128px (queen: green glowing sacs, bone crown, six legs). All have a `_white.png`
+  hit-flash silhouette. Hit bars and shadow scale per kind (RADII / BARS / BIG in enemy.gd).
 - **Props / decor**: `tools/gen_sprites.py` also draws crate, barrel, rock, bones,
   sign, vending machine and medic station sprites; Arena scatters them per room
   (avoiding walls, spawns, gates and NPCs). Walls get a soft drop shadow + top lip.

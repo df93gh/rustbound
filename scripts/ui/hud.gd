@@ -181,98 +181,97 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# ---- scrim panels
+	# ---- compact scrim panels: small footprint, light enough to see the fight
 	draw_colored_polygon(PackedVector2Array([
-		Vector2(0, 0), Vector2(486, 0), Vector2(460, 188), Vector2(0, 188)]), Color(INK, 0.60))
-	draw_line(Vector2(460, 188), Vector2(486, 0), Color(BONE, 0.22), 3.0)
+		Vector2(0, 0), Vector2(290, 0), Vector2(276, 96), Vector2(0, 96)]), Color(INK, 0.44))
+	draw_line(Vector2(276, 96), Vector2(290, 0), Color(BONE, 0.18), 2.0)
 	draw_colored_polygon(PackedVector2Array([
-		Vector2(size.x - 360, 0), Vector2(size.x, 0), Vector2(size.x, 148), Vector2(size.x - 332, 148)]), Color(INK, 0.60))
-	draw_line(Vector2(size.x - 332, 148), Vector2(size.x - 360, 0), Color(BONE, 0.22), 3.0)
+		Vector2(size.x - 248, 0), Vector2(size.x, 0), Vector2(size.x, 90), Vector2(size.x - 234, 90)]), Color(INK, 0.44))
+	draw_line(Vector2(size.x - 234, 90), Vector2(size.x - 248, 0), Color(BONE, 0.18), 2.0)
 
-	# ---- hp bar + level
-	var bar := Rect2(28, 26, 264, 28)
-	draw_rect(bar.grow(4), INK)
+	# ---- hp bar + number
+	var bar := Rect2(14, 14, 164, 15)
+	draw_rect(bar.grow(3), INK)
 	draw_rect(bar, Color("2a221c"))
 	var frac := clampf(_hp / maxf(_max_hp, 1.0), 0.0, 1.0)
 	if frac > 0.0:
 		var col := BONE if frac > 0.35 else BLOOD
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), col)
 		draw_rect(Rect2(bar.position + Vector2(0, bar.size.y * 0.6), Vector2(bar.size.x * frac, bar.size.y * 0.4)), col.darkened(0.16))
-	_text(FONT_DISPLAY, Vector2(bar.end.x + 14, bar.position.y + 24), str(roundi(_hp)), 24, BONE, 5)
+	_text(FONT_DISPLAY, Vector2(bar.end.x + 12, 28), str(roundi(_hp)), 18, BONE, 4)
 
 	# xp bar under hp
-	draw_rect(Rect2(28, 64, 264, 9).grow(2), INK)
-	draw_rect(Rect2(28, 64, 264, 9), Color("2a221c"))
+	draw_rect(Rect2(14, 34, 164, 5).grow(2), INK)
+	draw_rect(Rect2(14, 34, 164, 5), Color("2a221c"))
 	var xf := clampf(float(_xp) / float(maxi(_xp_next, 1)), 0.0, 1.0)
 	if xf > 0.0:
-		draw_rect(Rect2(28, 64, 264.0 * xf, 9), GOLD)
-	_text(FONT_UI, Vector2(bar.end.x + 14, 74), "LV %d" % _level, 16, SAND, 4)
-	_text(FONT_UI, Vector2(bar.end.x + 14, 96), "MED x%d" % _potions, 15, BONE if _potions > 0 else Color(SAND, 0.5), 4)
+		draw_rect(Rect2(14, 34, 164.0 * xf, 5), GOLD)
+	_text(FONT_UI, Vector2(bar.end.x + 12, 47), "LV %d" % _level, 11, SAND, 3)
+	_text(FONT_UI, Vector2(bar.end.x + 12, 63), "MED x%d" % _potions, 11, BONE if _potions > 0 else Color(SAND, 0.5), 3)
 
 	# ---- weapon: name in rarity colour + element tag
-	_text(FONT_UI, Vector2(28, 104), _wname, 17, _wrar, 4)
+	_text(FONT_UI, Vector2(14, 58), _wname, 13, _wrar, 3)
 	if _welem != "kinetic":
-		var nw := FONT_UI.get_string_size(_wname, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		_text(FONT_UI, Vector2(28 + nw + 10, 104), Game.element_name(_welem).to_upper(), 12, _welem_col, 4)
+		var nw := FONT_UI.get_string_size(_wname, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		_text(FONT_UI, Vector2(14 + nw + 8, 58), Game.element_name(_welem).to_upper(), 9, _welem_col, 3)
 
 	if _reloading:
-		_text(FONT_UI, Vector2(28, 134), "RELOADING", 20, CYAN, 5)
-		draw_rect(Rect2(28, 142, 140, 9).grow(2), INK)
-		draw_rect(Rect2(28, 142, 140 * _reload_ratio, 9), CYAN)
+		_text(FONT_UI, Vector2(14, 80), "RELOADING", 13, CYAN, 4)
+		draw_rect(Rect2(14, 86, 84, 5).grow(2), INK)
+		draw_rect(Rect2(14, 86, 84 * _reload_ratio, 5), CYAN)
 	else:
-		_text(FONT_DISPLAY, Vector2(28, 136), "%d / %d" % [_ammo, _mag], 24, BONE, 5)
+		_text(FONT_DISPLAY, Vector2(14, 82), "%d / %d" % [_ammo, _mag], 17, BONE, 4)
 
-	_text(FONT_UI, Vector2(28, 170), "DASH", 13, SAND, 4)
-	draw_rect(Rect2(82, 159, 96, 9).grow(2), INK)
-	draw_rect(Rect2(82, 159, 96 * clampf(_dash_ratio, 0.0, 1.0), 9), CYAN if _dash_ratio >= 0.999 else RUST)
-	if (Game.state.get("weapons", []) as Array).size() > 1:
-		_text(FONT_UI, Vector2(196, 170), "SWAP READY", 12, SAND, 4)
+	_text(FONT_UI, Vector2(92, 82), "DASH", 9, SAND, 3)
+	draw_rect(Rect2(126, 74, 46, 6).grow(2), INK)
+	draw_rect(Rect2(126, 74, 46 * clampf(_dash_ratio, 0.0, 1.0), 6), CYAN if _dash_ratio >= 0.999 else RUST)
 
 	# ---- right block: wave/kills (or town header), scrap
+	var rx := size.x - 100.0
 	if arena != null and is_instance_valid(arena) and arena.is_town:
-		_text_right(FONT_DISPLAY, size.x - 116, 50, "CINDERCLIFF", 26, BONE, 6)
-		_text_right(FONT_UI, size.x - 116, 78, "ZONES %d / 3" % int(Game.state.get("zones_cleared", 0)), 18, SAND, 4)
+		_text_right(FONT_DISPLAY, rx, 33, "CINDERCLIFF", 18, BONE, 5)
+		_text_right(FONT_UI, rx, 52, "ZONES %d / %d" % [int(Game.state.get("zones_cleared", 0)), Game.zones_total()], 12, SAND, 3)
 	else:
-		_text_right(FONT_DISPLAY, size.x - 116, 50, "WAVE %d" % _wave, 30, BONE, 6)
-		_text_right(FONT_UI, size.x - 116, 78, "KILLS %d" % _kills, 18, SAND, 4)
-	_text_right(FONT_UI, size.x - 116, 104, "SCRAP %d" % _scrap, 18, GOLD, 4)
+		_text_right(FONT_DISPLAY, rx, 33, "WAVE %d" % _wave, 20, BONE, 5)
+		_text_right(FONT_UI, rx, 52, "KILLS %d" % _kills, 12, SAND, 3)
+	_text_right(FONT_UI, rx, 70, "SCRAP %d" % _scrap, 12, GOLD, 3)
 
 	# ---- boss bar
 	if arena != null and is_instance_valid(arena) and arena.boss != null and is_instance_valid(arena.boss):
 		var b: Node = arena.boss
-		var bw := 470.0
+		var bw := 380.0
 		var bx := size.x * 0.5 - bw * 0.5
-		var br := Rect2(bx, 18, bw, 24)
-		draw_rect(br.grow(4), INK)
+		var br := Rect2(bx, 12, bw, 17)
+		draw_rect(br.grow(3), INK)
 		draw_rect(br, Color("2a221c"))
 		var bf := clampf(float(b.hp) / maxf(float(b.max_hp), 1.0), 0.0, 1.0)
 		if bf > 0.0:
 			draw_rect(Rect2(br.position, Vector2(bw * bf, br.size.y)), BLOOD)
 			draw_rect(Rect2(br.position + Vector2(0, br.size.y * 0.6), Vector2(bw * bf, br.size.y * 0.4)), BLOOD.darkened(0.25))
-		_text_center(FONT_DISPLAY, size.x * 0.5, 39, str(b.stats.get("name", "BOSS")), 20, BONE, 6)
+		_text_center(FONT_DISPLAY, size.x * 0.5, 27, str(b.stats.get("name", "BOSS")), 14, BONE, 5)
 
 	# ---- loot toast (above the bottom buttons)
 	if _toast != "":
-		var tw := FONT_UI.get_string_size(_toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		var tr := Rect2(size.x * 0.5 - tw * 0.5 - 14, size.y - 176, tw + 28, 34)
-		draw_rect(tr, Color(INK, 0.82))
-		draw_rect(tr, _toast_col, false, 3.0)
-		_text(FONT_UI, Vector2(tr.position.x + 14, tr.position.y + 24), _toast, 18, _toast_col, 0)
+		var tw := FONT_UI.get_string_size(_toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var tr := Rect2(size.x * 0.5 - tw * 0.5 - 12, size.y - 152, tw + 24, 26)
+		draw_rect(tr, Color(INK, 0.74))
+		draw_rect(tr, _toast_col, false, 2.0)
+		_text(FONT_UI, Vector2(tr.position.x + 12, tr.position.y + 18), _toast, 14, _toast_col, 0)
 
 	# ---- interact prompt (near an NPC)
 	if _prompt != "":
 		var label := "TRADE" if _prompt == "vendor" else "MEDIC"
-		_text_center(FONT_UI, size.x * 0.5, size.y - 196, "E  -  %s" % label, 20, GOLD, 6)
+		_text_center(FONT_UI, size.x * 0.5, size.y - 170, "E  -  %s" % label, 16, GOLD, 5)
 
 	# ---- banner (shrinks + wraps long radio lines)
 	if _banner != "":
-		var lines := _wrap_banner(_banner, 42)
-		var fsize := 62
+		var lines := _wrap_banner(_banner, 44)
+		var fsize := 54
 		if _banner.length() > 20:
-			fsize = 40 if _banner.length() <= 64 else 30
-		var by := size.y * 0.28
+			fsize = 34 if _banner.length() <= 64 else 26
+		var by := size.y * 0.26
 		for i in lines.size():
-			_text_center(FONT_DISPLAY, size.x * 0.5, by + float(i) * (float(fsize) + 6.0), lines[i], fsize, _banner_col, 10)
+			_text_center(FONT_DISPLAY, size.x * 0.5, by + float(i) * (float(fsize) + 6.0), lines[i], fsize, _banner_col, 9)
 
 
 func _wrap_banner(text: String, max_chars: int) -> Array:

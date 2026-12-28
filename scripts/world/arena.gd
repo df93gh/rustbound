@@ -16,8 +16,8 @@ const DROP_CHANCE := 0.28
 
 const GATE_Y0 := 430.0
 const GATE_Y1 := 590.0
-const DOOR_YS := [240.0, 500.0, 760.0]
-const DOOR_HALF := 60.0
+const DOOR_YS := [150.0, 325.0, 500.0, 675.0, 850.0]
+const DOOR_HALF := 50.0
 const INTERACT_RANGE := 115.0
 
 const INK := Color("14110f")
@@ -85,6 +85,7 @@ var _zone: Dictionary = {}
 var _arena_def: Dictionary = {}
 var _wave_cap := 2
 var _has_boss := false
+var _boss_kind := "warden"
 var _floor_tint := Color.WHITE
 var _wall_tint := Color.WHITE
 var _layout: Array = []
@@ -123,6 +124,7 @@ func configure(zone: Dictionary, p_arena_index: int) -> void:
 	room_title = str(_arena_def.get("name", "ARENA"))
 	_wave_cap = int(_arena_def.get("waves", 2))
 	_has_boss = bool(_arena_def.get("boss", false))
+	_boss_kind = str(_arena_def.get("boss_kind", "warden"))
 	var layout_idx := clampi(int(_arena_def.get("layout", 0)), 0, LAYOUTS.size() - 1)
 	_layout = LAYOUTS[layout_idx]
 	var tint: Dictionary = zone.get("tint", {})
@@ -515,9 +517,9 @@ func _start_wave(n: int) -> void:
 
 	var spawns: Array = []
 	if boss_wave:
-		spawns.append(["warden", Vector2(ARENA_SIZE.x * 0.5, 190.0)])
-		spawns.append(["raider", pts[0]])
-		spawns.append(["raider", pts[1]])
+		spawns.append([_boss_kind, Vector2(ARENA_SIZE.x * 0.5, 190.0)])
+		spawns.append([_pick_kind(), pts[0]])
+		spawns.append([_pick_kind(), pts[1]])
 	else:
 		for i in (2 + n + bonus):
 			var base: Vector2 = pts[i % pts.size()]
@@ -527,7 +529,7 @@ func _start_wave(n: int) -> void:
 	for entry in spawns:
 		var kind: String = entry[0]
 		var e := _spawn_enemy(entry[1], enemy_defs.get(kind, {}), n, kind)
-		if kind == "warden":
+		if boss_wave and kind == _boss_kind:
 			boss = e
 			Events.boss_spawned.emit(e)
 
@@ -540,6 +542,17 @@ func _spawn_enemy(pos: Vector2, stats: Dictionary, n: int, kind: String) -> Char
 	e.configure(stats, n, kind)
 	_actors_root.add_child(e)
 	return e
+
+
+## Bosses (MATRIARCH) call this to pull in extra adds mid-wave.
+func spawn_add(kind: String, pos: Vector2, wave_n: int) -> void:
+	var tables: Variant = Game.table("enemies")
+	var defs: Dictionary = tables if tables is Dictionary else {}
+	if not defs.has(kind):
+		return
+	var p := pos.clamp(Vector2(WALL_T + 30.0, WALL_T + 30.0), ARENA_SIZE - Vector2(WALL_T + 30.0, WALL_T + 30.0))
+	_enemies_alive += 1
+	_spawn_enemy(p, defs[kind], wave_n, kind)
 
 
 func on_enemy_died(enemy: Node) -> void:
