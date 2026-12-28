@@ -27,5 +27,8 @@ signal xp_gained(amount: int, total: int)
 signal level_up(level: int)
 signal scrap_changed(total: int)
 
+signal wave_started(wave: int)
+signal wave_cleared(wave: int)
+
 signal screen_shake_requested(strength: float, duration: float)
 signal damage_number_requested(at: Vector2, amount: float, crit: bool, element: StringName)

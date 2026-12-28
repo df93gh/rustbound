@@ -1,0 +1,16 @@
+{
+  "raider": {
+    "name": "Scrapjack Raider",
+    "hp": 40.0,
+    "speed": 105.0,
+    "preferred_range": 230.0,
+    "fire_interval": 1.15,
+    "burst": 2,
+    "burst_gap": 0.15,
+    "damage": 7.0,
+    "bullet_speed": 520.0,
+    "accuracy": 0.10,
+    "xp": 12,
+    "scrap": 3
+  }
+}

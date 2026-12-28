@@ -35,6 +35,8 @@ emulator, system-images;android-36;google_apis;x86_64.
 ## Build
 
     ./tools/build.sh check       headless import + boot (catches script errors)
+    ./tools/build.sh smoke       headless gameplay test: start run, sticks, kill,
+                                 death/respawn, pause, teardown, desktop input
     ./tools/build.sh apk         debug APK -> build/rustbound-debug.apk (arm64 + x86_64)
     ./tools/build.sh emulator    boot the headless AVD and wait for it (~50 s)
     ./tools/build.sh deploy      apk + install + launch on emulator/device
@@ -53,5 +55,13 @@ feel-testing; the emulator is for touch input, layout and Android integration.
 
 ## Controls
 
-    Touch    left half: move stick, right half: aim stick (fires)
+    Touch    left half: move stick; right half: aim stick (fires while held)
+             DASH / RLD buttons bottom-centre, pause top-right
     Desktop  WASD move, mouse aim, LMB fire, R reload, Space dash, E interact, Esc pause
+    Dev      add `--touch` user arg to force the touch UI with the mouse on desktop
+
+## Status: M1 vertical slice
+
+Title -> arena wave loop (waves of raiders, AREA CLEAR -> next wave), dash/reload,
+HP + respawn, damage numbers, hit flash, screen shake, HUD, pause. Loot/weapons
+are M2. Screenshots from the emulator in `build/shots/`.

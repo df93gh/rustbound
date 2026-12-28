@@ -43,10 +43,15 @@ case "${1:-check}" in
     "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging "$APK" 2>/dev/null | grep -E "^package:|^application-label:|^targetSdkVersion|^native-code" || true
     ;;
   art)
-    (cd "$ROOT/tools" && python3 gen_icon.py)
+    (cd "$ROOT/tools" && for g in gen_*.py; do python3 "$g"; done)
     ;;
   run)
     "$GODOT" --path "$ROOT"
+    ;;
+  smoke)
+    # Headless gameplay smoke test (no display, no device): real main scene,
+    # simulated sticks, damage, respawn, pause, teardown, restart.
+    "$GODOT" --headless --path "$ROOT" -s res://tools/smoke_test.gd 2>&1 | grep -v -E '^Godot Engine|^\s*$|cannot connect to daemon'
     ;;
   emulator)
     if "$ADB" devices | grep -q 'emulator-.*device'; then
