@@ -25,6 +25,7 @@ Design docs live in `docs/`. Start with `docs/GAME_DESIGN.md`.
     sdkmanager   -> ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager
     adb          -> ~/Android/Sdk/platform-tools/adb   (~/.local/bin/adb)
     emulator     -> ~/Android/Sdk/emulator/emulator     (AVD: rustbound, x86_64 API 36)
+    scrcpy       -> ~/.local/bin/scrcpy                (static 5.2, live mirror window)
     templates    -> ~/.local/share/godot/export_templates/4.8.stable/
     debug key    -> ~/.local/share/godot/keystores/debug.keystore (alias androiddebugkey)
 
@@ -38,6 +39,7 @@ emulator, system-images;android-36;google_apis;x86_64.
     ./tools/build.sh emulator    boot the headless AVD and wait for it (~50 s)
     ./tools/build.sh deploy      apk + install + launch on emulator/device
     ./tools/build.sh shot NAME   screenshot -> build/shots/NAME.png
+    ./tools/build.sh view        live mirror window of the emulator (scrcpy)
     ./tools/build.sh art         regenerate procedural art (Python + Pillow)
     ./tools/build.sh run         desktop window
 

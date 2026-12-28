@@ -7,6 +7,7 @@
 #   ./tools/build.sh emulator boot the Android emulator headless and wait for it
 #   ./tools/build.sh deploy   apk + install on emulator/device + launch
 #   ./tools/build.sh shot [name]  screenshot device -> build/shots/<name>.png
+#   ./tools/build.sh view     live mirror window of the emulator (scrcpy)
 #   ./tools/build.sh install  push APK to a connected device via adb
 set -euo pipefail
 
@@ -78,10 +79,14 @@ case "${1:-check}" in
     "$ADB" exec-out screencap -p > "$ROOT/build/shots/$name.png"
     echo "$ROOT/build/shots/$name.png"
     ;;
+  view)
+    # Live mirror window on the desktop (scrcpy); mouse = touch, scroll = swipe-ish keys.
+    exec scrcpy -s "${2:-emulator-5554}" --window-title="Rustbound (emulator)" --max-size=1280
+    ;;
   install)
     "$ADB" install -r "$APK"
     ;;
   *)
-    echo "usage: $0 {check|apk|art|run|emulator|deploy|shot|install}"; exit 2
+    echo "usage: $0 {check|apk|art|run|emulator|deploy|shot|view|install}"; exit 2
     ;;
 esac
