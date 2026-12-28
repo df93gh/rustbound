@@ -23,13 +23,26 @@ Design docs live in `docs/`. Start with `docs/GAME_DESIGN.md`.
     godot        -> ~/.local/bin/godot        (Godot 4.8 stable)
     java/jdk17   -> ~/.local/opt/jdk17/bin/java
     sdkmanager   -> ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager
-    adb          -> ~/Android/Sdk/platform-tools/adb
+    adb          -> ~/Android/Sdk/platform-tools/adb   (~/.local/bin/adb)
+    emulator     -> ~/Android/Sdk/emulator/emulator     (AVD: rustbound, x86_64 API 36)
+    templates    -> ~/.local/share/godot/export_templates/4.8.stable/
+    debug key    -> ~/.local/share/godot/keystores/debug.keystore (alias androiddebugkey)
+
+SDK packages: platform-tools, platforms;android-36, build-tools;36.1.0,
+emulator, system-images;android-36;google_apis;x86_64.
 
 ## Build
 
-    ./tools/build.sh check     headless import + script check
-    ./tools/build.sh apk       exported debug APK -> build/rustbound-debug.apk
-    ./tools/build.sh art       regenerate procedural sprite sheets (Python + Pillow)
+    ./tools/build.sh check       headless import + boot (catches script errors)
+    ./tools/build.sh apk         debug APK -> build/rustbound-debug.apk (arm64 + x86_64)
+    ./tools/build.sh emulator    boot the headless AVD and wait for it (~50 s)
+    ./tools/build.sh deploy      apk + install + launch on emulator/device
+    ./tools/build.sh shot NAME   screenshot -> build/shots/NAME.png
+    ./tools/build.sh art         regenerate procedural art (Python + Pillow)
+    ./tools/build.sh run         desktop window
+
+Iteration loop while working: `check` -> `deploy` -> `shot`. The emulator is
+currently left running headless; stop it with `adb emu kill`.
 
 ## Controls
 

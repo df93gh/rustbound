@@ -9,7 +9,8 @@ on the phone or in the desktop window.
 - [x] Export templates installed, debug keystore generated
 - [x] Project boots headless, exports a debug APK
 - [x] Folder structure, autoload stubs, input map
-- [x] Procedural art toolchain (sprites + placeholder icon)
+- [x] Procedural art toolchain (inking helpers + generated app icon)
+- [x] Headless Android 36 emulator (AVD `rustbound`), APK installed and booted on it
 
 ## M1 - Vertical slice (one arena, one fight)
 
