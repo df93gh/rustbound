@@ -52,6 +52,9 @@ case "${1:-check}" in
     if "$ADB" devices | grep -q 'emulator-.*device'; then
       echo "emulator already running"; exit 0
     fi
+    # Headless emulator cannot get a GL display, so -gpu host fails with
+    # "Failed to get EGL display"; swiftshader_indirect is the working mode.
+    # AVD is 720x1600@320 (software GL is fill-rate bound; smaller = faster).
     nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -no-window -no-audio -no-boot-anim \
       -gpu swiftshader_indirect -no-snapshot -memory 3072 -cores 4 \
       > "$ROOT/build/emulator.log" 2>&1 &
@@ -65,13 +68,12 @@ case "${1:-check}" in
   deploy)
     "$0" apk
     "$ADB" install -r "$APK" | tail -1
+    # Suppress Android's fullscreen "Got it" hint dialog so it never covers the game.
+    "$ADB" shell settings put secure immersive_mode_confirmations confirmed || true
     "$ADB" shell am force-stop "$PKG" || true
     "$ADB" shell am start -n "$ACTIVITY" | tail -1
-    # Android's fullscreen hint dialog covers the game on first run; tap "Got it".
-    sleep "${WAIT:-9}"
-    "$ADB" shell input tap 1700 502 || true
-    sleep 2
-    echo "deployed; use: $0 shot <name>"
+    sleep "${WAIT:-6}"
+    echo "deployed; use: $0 shot <name> | $0 view"
     ;;
   shot)
     mkdir -p "$ROOT/build/shots"
